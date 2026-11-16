@@ -478,4 +478,13 @@ INSERT IGNORE INTO `scholarship_applications` (
   'Admission notice and JW202 received from CMU Shenyang.', 'Your official JW202 and Admission Package have arrived!', NOW(), NOW()
 );
 
+-- ==============================================================================
+-- SECTION 20: Add NIN & Academic Publication Support to Scholarship Applications
+-- ==============================================================================
+ALTER TABLE `scholarship_applications`
+ADD COLUMN `passport_status` VARCHAR(50) NOT NULL DEFAULT 'available' AFTER `residential_address`,
+ADD COLUMN `nin_number` VARCHAR(50) NULL AFTER `passport_expiry_date`,
+ADD COLUMN `nin_slip_path` VARCHAR(255) NULL AFTER `passport_data_page_path`,
+ADD COLUMN `academic_publication_link` VARCHAR(1000) NULL AFTER `gpa_or_grade`;
+
 SET FOREIGN_KEY_CHECKS = 1;

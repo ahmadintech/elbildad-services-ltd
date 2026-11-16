@@ -253,6 +253,25 @@
               {{ selectedApp.residential_address || 'No address' }}
             </span>
           </p>
+
+          <!-- Academic & Publication Bar -->
+          <div class="mt-3.5 p-3 rounded-xl bg-slate-50 dark:bg-gray-800/60 border border-slate-200/80 dark:border-gray-700 text-xs flex flex-wrap items-center justify-between gap-3">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="font-bold text-gray-900 dark:text-white">{{ selectedApp.desired_field_of_study }}</span>
+              <span class="text-gray-500">({{ formatLevel(selectedApp.academic_level) }} • {{ selectedApp.preferred_language || 'English' }})</span>
+              <span class="text-gray-300 dark:text-gray-700">•</span>
+              <span class="text-gray-600 dark:text-gray-300">Prev: {{ selectedApp.previous_course || 'N/A' }} @ {{ selectedApp.previous_institution || 'N/A' }}</span>
+              <span v-if="selectedApp.gpa_or_grade" class="px-2 py-0.5 rounded bg-emerald-100 text-emerald-800 dark:bg-emerald-950/60 dark:text-emerald-300 font-bold">
+                {{ selectedApp.gpa_or_grade }}
+              </span>
+            </div>
+            <div v-if="selectedApp.academic_publication_link">
+              <a :href="selectedApp.academic_publication_link" target="_blank" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-xs transition">
+                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/></svg>
+                View Academic Publication &rarr;
+              </a>
+            </div>
+          </div>
         </div>
 
         <!-- 1. Interactive Stage Selector -->
@@ -421,8 +440,21 @@
         <div class="rounded-2xl border border-gray-200 dark:border-gray-800 p-5 space-y-3">
           <h4 class="font-bold text-gray-800 dark:text-white text-base">Submitted Academic Documents</h4>
           <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3 text-xs">
-            <!-- 1. Passport -->
-            <div class="p-3 rounded-xl bg-gray-50 dark:bg-gray-800/60 flex items-center justify-between">
+            <!-- 1. Passport or NIN -->
+            <div v-if="selectedApp.passport_status === 'in_progress_or_unavailable'" class="p-3 rounded-xl bg-blue-50/80 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-900/50 flex items-center justify-between">
+              <div>
+                <div class="flex items-center gap-1.5">
+                  <p class="font-bold text-gray-800 dark:text-white">1. NIN Slip / NIMC</p>
+                  <span class="text-[9px] bg-blue-200 text-blue-800 dark:bg-blue-900 dark:text-blue-200 px-1.5 py-0.2 rounded font-bold">NIN Used</span>
+                </div>
+                <span class="text-[10px] text-blue-700 dark:text-blue-300 font-mono font-bold">NIN: {{ selectedApp.nin_number || 'Awaiting' }}</span>
+              </div>
+              <a v-if="selectedApp.nin_slip_path" :href="'/storage/' + selectedApp.nin_slip_path" target="_blank" class="text-brand-600 font-bold hover:underline">
+                View &darr;
+              </a>
+              <span v-else class="text-gray-400">None</span>
+            </div>
+            <div v-else class="p-3 rounded-xl bg-gray-50 dark:bg-gray-800/60 flex items-center justify-between">
               <div>
                 <p class="font-bold text-gray-800 dark:text-white">1. Passport Data Page</p>
                 <span class="text-[10px] text-gray-400">No: {{ selectedApp.passport_number || 'Awaiting' }}</span>

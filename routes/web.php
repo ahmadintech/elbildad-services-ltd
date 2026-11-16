@@ -50,6 +50,7 @@ Route::get('/visa-application/success', [\App\Http\Controllers\VisaApplicationCo
 Route::get('/scholarships', [\App\Http\Controllers\ScholarshipController::class, 'details'])->name('scholarship.details');
 Route::get('/scholarships/apply', [\App\Http\Controllers\ScholarshipController::class, 'apply'])->name('scholarship.apply');
 Route::post('/scholarships/apply', [\App\Http\Controllers\ScholarshipController::class, 'store'])->name('scholarship.store');
+Route::get('/scholarships/download-physical-exam-template', [\App\Http\Controllers\ScholarshipController::class, 'downloadPhysicalExamTemplate'])->name('scholarship.download-physical-exam');
 Route::get('/scholarships/track', [\App\Http\Controllers\ScholarshipController::class, 'track'])->name('scholarship.track');
 Route::get('/scholarships/{token}/checkout', [\App\Http\Controllers\ScholarshipController::class, 'checkout'])->name('scholarship.checkout');
 Route::get('/scholarships/{token}/verify-card', [\App\Http\Controllers\ScholarshipController::class, 'verifyCardPayment'])->name('scholarship.verify-card');

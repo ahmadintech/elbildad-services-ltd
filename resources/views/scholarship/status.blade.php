@@ -237,6 +237,22 @@
                             <span class="font-semibold text-slate-800 dark:text-white">{{ $application->desired_field_of_study }}</span>
                         </div>
                         <div class="flex justify-between">
+                            <span class="text-slate-400">ID Document:</span>
+                            @if($application->passport_status === 'in_progress_or_unavailable')
+                                <span class="font-semibold text-blue-600 dark:text-blue-400">NIN: {{ $application->nin_number ?: 'On File' }}</span>
+                            @else
+                                <span class="font-semibold text-slate-800 dark:text-white">{{ $application->passport_number ? 'Passport: ' . $application->passport_number : 'Passport on file' }}</span>
+                            @endif
+                        </div>
+                        @if($application->academic_publication_link)
+                        <div class="flex justify-between items-center pt-1 border-t border-slate-100 dark:border-gray-800">
+                            <span class="text-slate-400">Publication:</span>
+                            <a href="{{ $application->academic_publication_link }}" target="_blank" class="text-emerald-600 dark:text-emerald-400 font-bold hover:underline">
+                                View Research &rarr;
+                            </a>
+                        </div>
+                        @endif
+                        <div class="flex justify-between">
                             <span class="text-slate-400">Instruction:</span>
                             <span class="font-semibold text-slate-800 dark:text-white">{{ $application->preferred_language }}</span>
                         </div>

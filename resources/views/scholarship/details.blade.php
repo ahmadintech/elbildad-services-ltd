@@ -118,7 +118,7 @@
                         <span class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400">Mandatory</span>
                     </div>
                     <h3 class="font-bold text-slate-900 dark:text-white text-lg mb-2">International Passport</h3>
-                    <p class="text-sm text-slate-600 dark:text-slate-400">Clear scanned copy of your passport data page with at least 1 year validity from intended departure.</p>
+                    <p class="text-sm text-slate-600 dark:text-slate-400">Clear scanned copy of your passport data page with at least 1 year validity (or National Identification Number / NIN slip if passport is in progress).</p>
                 </div>
 
                 <!-- 2 -->
@@ -182,13 +182,21 @@
                 </div>
 
                 <!-- 8 -->
-                <div class="p-6 rounded-2xl bg-white dark:bg-darklight border border-slate-200/80 dark:border-gray-800 shadow-sm hover:shadow-md transition">
-                    <div class="flex items-center justify-between mb-4">
-                        <span class="w-9 h-9 rounded-lg bg-indigo-100 text-indigo-700 dark:bg-indigo-900/40 dark:text-indigo-300 flex items-center justify-center font-bold text-sm">08</span>
-                        <span class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400">When Requested</span>
+                <div class="p-6 rounded-2xl bg-white dark:bg-darklight border border-slate-200/80 dark:border-gray-800 shadow-sm hover:shadow-md transition flex flex-col justify-between">
+                    <div>
+                        <div class="flex items-center justify-between mb-4">
+                            <span class="w-9 h-9 rounded-lg bg-indigo-100 text-indigo-700 dark:bg-indigo-900/40 dark:text-indigo-300 flex items-center justify-center font-bold text-sm">08</span>
+                            <span class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400">When Requested</span>
+                        </div>
+                        <h3 class="font-bold text-slate-900 dark:text-white text-lg mb-2">Physical Examination</h3>
+                        <p class="text-sm text-slate-600 dark:text-slate-400">Foreigner Physical Examination Form completed by a recognized hospital (can be completed after screening).</p>
                     </div>
-                    <h3 class="font-bold text-slate-900 dark:text-white text-lg mb-2">Physical Examination</h3>
-                    <p class="text-sm text-slate-600 dark:text-slate-400">Foreigner Physical Examination Form completed by a recognized hospital (can be completed after screening).</p>
+                    <div class="mt-4 pt-3 border-t border-slate-100 dark:border-gray-800/80">
+                        <a href="{{ route('scholarship.download-physical-exam') }}" target="_blank" class="inline-flex items-center gap-1.5 text-xs font-bold text-blue-600 hover:text-blue-700 dark:text-blue-400 dark:hover:text-blue-300 transition">
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+                            Download Medical Form (PDF) &darr;
+                        </a>
+                    </div>
                 </div>
 
                 <!-- 9 -->
@@ -197,8 +205,8 @@
                         <span class="w-9 h-9 rounded-lg bg-indigo-100 text-indigo-700 dark:bg-indigo-900/40 dark:text-indigo-300 flex items-center justify-center font-bold text-sm">09</span>
                         <span class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400">Recommended</span>
                     </div>
-                    <h3 class="font-bold text-slate-900 dark:text-white text-lg mb-2">Introduction Video</h3>
-                    <p class="text-sm text-slate-600 dark:text-slate-400">A short 1–2 minute video introducing yourself in English. Highly boosts university scholarship selection chances.</p>
+                    <h3 class="font-bold text-slate-900 dark:text-white text-lg mb-2">Introduction Video (Link)</h3>
+                    <p class="text-sm text-slate-600 dark:text-slate-400">A short 1–2 minute video introducing yourself in English (YouTube or Google Drive link). Highly boosts university scholarship selection chances.</p>
                 </div>
             </div>
         </div>

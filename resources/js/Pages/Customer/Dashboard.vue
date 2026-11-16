@@ -7,20 +7,24 @@
           <h2 class="text-xl font-semibold text-gray-800 dark:text-white/90">Welcome, {{ $page.props.auth.user.name }}!</h2>
           <p class="text-sm text-gray-500 dark:text-gray-400">Track your sourcing requests and communicate with your agents.</p>
         </div>
-        <div class="flex gap-3">
-          <a href="/rfq" class="inline-flex items-center justify-center gap-2 rounded-lg bg-brand-500 px-4 py-2.5 text-sm font-medium text-white hover:bg-brand-600 transition-colors">
-            <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
-              <path d="M10 4.16666V15.8333" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
-              <path d="M4.16669 10H15.8334" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
-            </svg>
-            New Sourcing Request
+        <div class="flex flex-wrap gap-2.5">
+          <a href="/scholarships/apply" class="inline-flex items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 px-4 py-2.5 text-xs sm:text-sm font-bold text-white shadow-md hover:from-blue-700 hover:to-indigo-700 transition-all">
+            <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 14l9-5-9-5-9 5 9 5z"/><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 14l6.16-3.422a12.083 12.083 0 01.665 6.479A11.952 11.952 0 0012 20.055a11.952 11.952 0 00-6.824-2.998 12.078 12.078 0 01.665-6.479L12 14z"/></svg>
+            China Scholarship
           </a>
-          <a href="/visa-application" class="inline-flex items-center justify-center gap-2 rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-indigo-700 transition-colors">
-            <svg width="20" height="20" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <a href="/rfq" class="inline-flex items-center justify-center gap-2 rounded-xl bg-brand-500 px-4 py-2.5 text-xs sm:text-sm font-medium text-white hover:bg-brand-600 transition-colors">
+            <svg width="18" height="18" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
               <path d="M10 4.16666V15.8333" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
               <path d="M4.16669 10H15.8334" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
             </svg>
-            New Visa Application
+            Sourcing RFQ
+          </a>
+          <a href="/visa-application" class="inline-flex items-center justify-center gap-2 rounded-xl bg-indigo-600 px-4 py-2.5 text-xs sm:text-sm font-medium text-white hover:bg-indigo-700 transition-colors">
+            <svg width="18" height="18" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path d="M10 4.16666V15.8333" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+              <path d="M4.16669 10H15.8334" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+            Visa Application
           </a>
         </div>
       </div>
@@ -40,6 +44,80 @@
             </div>
             <div>
               <p class="text-xs font-medium text-gray-500 uppercase tracking-wider dark:text-gray-400">{{ stat.title }}</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- China Scholarships Applications -->
+      <div v-if="scholarships && scholarships.length > 0" class="space-y-4">
+        <div class="flex items-center justify-between">
+          <div>
+            <h3 class="text-lg font-bold text-gray-800 dark:text-white/90 flex items-center gap-2">
+              <span class="flex h-7 w-7 items-center justify-center rounded-lg bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300 text-sm">🎓</span>
+              My China Scholarship Applications
+            </h3>
+            <p class="text-xs text-gray-500">Live progress across the 12-stage scholarship admission and visa journey.</p>
+          </div>
+          <a href="/scholarships/apply" class="text-xs font-bold text-blue-600 dark:text-blue-400 hover:underline">
+            + New Application
+          </a>
+        </div>
+
+        <div class="grid grid-cols-1 gap-5 lg:grid-cols-2">
+          <div v-for="sch in scholarships" :key="sch.id" class="relative rounded-3xl border border-blue-100 dark:border-blue-900/30 bg-gradient-to-br from-white to-blue-50/20 dark:from-white/[0.03] dark:to-blue-950/10 p-6 shadow-sm transition-all duration-300 hover:shadow-lg">
+            <div class="flex items-start justify-between mb-4">
+              <div>
+                <span class="text-[10px] font-bold uppercase tracking-widest text-blue-600 dark:text-blue-400 block">
+                  Application No: {{ sch.application_no }}
+                </span>
+                <h4 class="text-base font-bold text-gray-900 dark:text-white mt-1">{{ sch.desired_field_of_study }}</h4>
+                <p class="text-xs text-gray-500 capitalize">{{ (sch.academic_level || '').replace('_', ' ') }} • Applied {{ sch.created_at_formatted }}</p>
+              </div>
+              <span class="rounded-full px-3 py-1 text-[10px] font-bold uppercase tracking-wider bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300">
+                Stage {{ sch.stage }} of 12
+              </span>
+            </div>
+
+            <!-- Progress bar -->
+            <div class="space-y-2 mb-5">
+              <div class="flex items-center justify-between text-xs">
+                <span class="font-bold text-gray-800 dark:text-gray-200">Current Milestone:</span>
+                <span class="font-bold text-blue-600 dark:text-blue-400">{{ sch.stage_title }}</span>
+              </div>
+              <div class="w-full bg-gray-100 dark:bg-gray-800 h-2.5 rounded-full overflow-hidden">
+                <div class="bg-gradient-to-r from-blue-500 to-indigo-600 h-full rounded-full transition-all duration-500" :style="{ width: ((sch.stage / 12) * 100) + '%' }"></div>
+              </div>
+            </div>
+
+            <!-- Agent & Actions -->
+            <div class="flex items-center justify-between border-t border-gray-100 pt-4 dark:border-gray-800">
+              <div class="flex items-center gap-2">
+                <template v-if="sch.assigned_agent">
+                  <div class="flex h-8 w-8 items-center justify-center rounded-full bg-blue-50 text-blue-600 text-[10px] font-bold dark:bg-blue-500/10 dark:text-blue-400">
+                    {{ sch.assigned_agent.name.charAt(0) }}
+                  </div>
+                  <div>
+                    <p class="text-[11px] font-bold text-gray-800 dark:text-white leading-none">{{ sch.assigned_agent.name }}</p>
+                    <p class="text-[10px] text-gray-500">Scholarship Agent</p>
+                  </div>
+                </template>
+                <div v-else class="text-[11px] text-gray-400 italic">
+                  Agent assigned upon screening
+                </div>
+              </div>
+
+              <div class="flex items-center gap-2">
+                <a :href="`/scholarships/${sch.tracking_token}/status`" class="rounded-xl bg-blue-600 text-white hover:bg-blue-700 px-3.5 py-1.5 text-xs font-bold transition shadow-xs">
+                  View Full File &rarr;
+                </a>
+                <a v-if="sch.assigned_agent && sch.assigned_agent.whatsapp_number" 
+                   :href="`https://wa.me/${formatWhatsApp(sch.assigned_agent.whatsapp_number)}`" 
+                   target="_blank"
+                   class="rounded-xl bg-emerald-50 px-2.5 py-1.5 text-xs font-bold text-emerald-600 hover:bg-emerald-100 dark:bg-emerald-500/10 dark:text-emerald-400">
+                  Chat
+                </a>
+              </div>
             </div>
           </div>
         </div>
@@ -164,6 +242,10 @@ import { Head, Link } from '@inertiajs/vue3'
 
 const props = defineProps({
   rfqs: Array,
+  scholarships: {
+    type: Array,
+    default: () => []
+  },
   stats: Array
 })
 

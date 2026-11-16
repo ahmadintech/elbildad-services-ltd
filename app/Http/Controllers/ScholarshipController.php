@@ -6,6 +6,7 @@ use App\Mail\ScholarshipApplicationReceivedEmail;
 use App\Mail\ScholarshipPaymentConfirmedEmail;
 use App\Models\ScholarshipApplication;
 use App\Models\Transaction;
+use App\Models\User;
 use App\Services\Zainpay\ZainpayService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
@@ -34,10 +35,27 @@ class ScholarshipController extends Controller
     }
 
     /**
+     * Download the official Foreigner Physical Examination Record template (PDF)
+     */
+    public function downloadPhysicalExamTemplate()
+    {
+        $path = public_path('downloads/Foreigner_Physical_Examination_Form.pdf');
+        if (!file_exists($path)) {
+            abort(404, 'Physical examination template not found.');
+        }
+
+        return response()->download($path, 'Foreigner_Physical_Examination_Record_for_China.pdf', [
+            'Content-Type' => 'application/pdf',
+        ]);
+    }
+
+    /**
      * Store new scholarship application and redirect to initial payment checkout.
      */
     public function store(Request $request)
     {
+        $isPassportUnavailable = $request->input('passport_status') === 'in_progress_or_unavailable';
+
         $validated = $request->validate([
             // Personal Information
             'full_name' => 'required|string|max:255',
@@ -48,8 +66,10 @@ class ScholarshipController extends Controller
             'gender' => 'nullable|string|in:Male,Female,Other',
             'nationality' => 'nullable|string|max:100',
             'residential_address' => 'nullable|string|max:500',
+            'passport_status' => 'required|string|in:available,in_progress_or_unavailable',
             'passport_number' => 'nullable|string|max:100',
             'passport_expiry_date' => 'nullable|date',
+            'nin_number' => $isPassportUnavailable ? 'required|string|max:50' : 'nullable|string|max:50',
 
             // Academic Profile
             'academic_level' => 'required|string|in:undergraduate,postgraduate_masters,postgraduate_phd,chinese_language,other',
@@ -59,14 +79,15 @@ class ScholarshipController extends Controller
             'previous_course' => 'nullable|string|max:255',
             'graduation_year' => 'nullable|string|max:20',
             'gpa_or_grade' => 'nullable|string|max:50',
+            'academic_publication_link' => 'nullable|url|max:1000',
             'scholarship_category_interest' => 'nullable|string|max:255',
             'preferred_universities' => 'nullable|string|max:1000',
             'preferred_cities' => 'nullable|string|max:500',
-            'study_plan_text' => 'nullable|string|max:5000',
-            'intro_video_url' => 'nullable|url|max:255',
+            'intro_video_url' => 'nullable|url|max:1000',
 
             // Document Uploads (9 Requirements)
-            'passport_data_page' => 'required|file|mimes:jpg,jpeg,png,pdf|max:5120',
+            'passport_data_page' => $isPassportUnavailable ? 'nullable|file|mimes:jpg,jpeg,png,pdf|max:5120' : 'required|file|mimes:jpg,jpeg,png,pdf|max:5120',
+            'nin_slip' => $isPassportUnavailable ? 'required|file|mimes:jpg,jpeg,png,pdf|max:5120' : 'nullable|file|mimes:jpg,jpeg,png,pdf|max:5120',
             'academic_certificate' => 'required|file|mimes:jpg,jpeg,png,pdf|max:5120',
             'academic_transcript' => 'required|file|mimes:jpg,jpeg,png,pdf|max:5120',
             'cv' => 'required|file|mimes:jpg,jpeg,png,pdf,doc,docx|max:5120',
@@ -83,6 +104,7 @@ class ScholarshipController extends Controller
         unset(
             $data['terms_accepted'],
             $data['passport_data_page'],
+            $data['nin_slip'],
             $data['academic_certificate'],
             $data['academic_transcript'],
             $data['cv'],
@@ -96,6 +118,9 @@ class ScholarshipController extends Controller
         // Store Uploaded Files
         if ($request->hasFile('passport_data_page')) {
             $data['passport_data_page_path'] = $request->file('passport_data_page')->store('scholarships/passports', 'public');
+        }
+        if ($request->hasFile('nin_slip')) {
+            $data['nin_slip_path'] = $request->file('nin_slip')->store('scholarships/nin_slips', 'public');
         }
         if ($request->hasFile('academic_certificate')) {
             $data['academic_certificate_path'] = $request->file('academic_certificate')->store('scholarships/certificates', 'public');
@@ -133,8 +158,22 @@ class ScholarshipController extends Controller
         $data['stage'] = 1; // Online Registration completed, proceeding to Stage 2 payment
         $data['status'] = 'initial_fee_pending';
 
+        // Link with logged in user or associate/create customer account for applicant
         if (auth()->check()) {
             $data['user_id'] = auth()->id();
+        } else {
+            $user = User::where('email', $data['email'])->first();
+            if ($user) {
+                $data['user_id'] = $user->id;
+            } else {
+                $user = User::create([
+                    'name' => $data['full_name'],
+                    'email' => $data['email'],
+                    'password' => bcrypt(Str::random(16)),
+                ]);
+                $user->assignRole('customer');
+                $data['user_id'] = $user->id;
+            }
         }
 
         $application = ScholarshipApplication::create($data);

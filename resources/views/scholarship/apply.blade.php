@@ -176,14 +176,47 @@
                             <input type="text" name="nationality" value="{{ old('nationality', 'Nigerian') }}" class="form-input">
                         </div>
 
-                        <div>
-                            <label class="form-label">Passport Number (Optional if awaiting issuance)</label>
-                            <input type="text" name="passport_number" value="{{ old('passport_number') }}" class="form-input" placeholder="e.g. A12345678">
+                        <!-- Passport Status or NIN Selector -->
+                        <div class="sm:col-span-2 p-4 rounded-2xl border border-slate-200 dark:border-gray-800 bg-slate-50/70 dark:bg-slate-900/40">
+                            <label class="form-label font-bold text-sm text-slate-900 dark:text-white mb-2">
+                                Identification Document Status <span class="text-red-500">*</span>
+                            </label>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                <label class="relative flex items-center p-3.5 rounded-xl border-2 cursor-pointer transition-all duration-200 bg-white dark:bg-slate-900 border-slate-200 dark:border-gray-700 hover:border-blue-500" id="passportOptionLabel">
+                                    <input type="radio" name="passport_status" value="available" {{ old('passport_status', 'available') === 'available' ? 'checked' : '' }} onchange="togglePassportNIN(this.value)" class="text-blue-600 focus:ring-blue-500 mr-3">
+                                    <div>
+                                        <span class="text-xs sm:text-sm font-bold text-slate-900 dark:text-white block">International Passport Available</span>
+                                        <span class="text-[11px] text-slate-500 dark:text-slate-400">Valid passport ready to upload</span>
+                                    </div>
+                                </label>
+                                <label class="relative flex items-center p-3.5 rounded-xl border-2 cursor-pointer transition-all duration-200 bg-white dark:bg-slate-900 border-slate-200 dark:border-gray-700 hover:border-blue-500" id="ninOptionLabel">
+                                    <input type="radio" name="passport_status" value="in_progress_or_unavailable" {{ old('passport_status') === 'in_progress_or_unavailable' ? 'checked' : '' }} onchange="togglePassportNIN(this.value)" class="text-blue-600 focus:ring-blue-500 mr-3">
+                                    <div>
+                                        <span class="text-xs sm:text-sm font-bold text-slate-900 dark:text-white block">Passport in Progress / Unavailable</span>
+                                        <span class="text-[11px] text-slate-500 dark:text-slate-400">Apply using National Identification Number (NIN)</span>
+                                    </div>
+                                </label>
+                            </div>
                         </div>
 
-                        <div>
-                            <label class="form-label">Passport Expiry Date</label>
-                            <input type="date" name="passport_expiry_date" value="{{ old('passport_expiry_date') }}" class="form-input">
+                        <!-- Passport Fields -->
+                        <div id="passportFields" class="sm:col-span-2 grid grid-cols-1 sm:grid-cols-2 gap-5">
+                            <div>
+                                <label class="form-label">Passport Number (Optional if awaiting issuance)</label>
+                                <input type="text" name="passport_number" id="passportNumberInput" value="{{ old('passport_number') }}" class="form-input" placeholder="e.g. A12345678">
+                            </div>
+
+                            <div>
+                                <label class="form-label">Passport Expiry Date</label>
+                                <input type="date" name="passport_expiry_date" value="{{ old('passport_expiry_date') }}" class="form-input">
+                            </div>
+                        </div>
+
+                        <!-- NIN Field (shown when passport is in progress) -->
+                        <div id="ninFields" class="sm:col-span-2 hidden">
+                            <label class="form-label font-bold text-slate-900 dark:text-white">National Identification Number (NIN) <span class="text-red-500">*</span></label>
+                            <input type="text" name="nin_number" id="ninNumberInput" value="{{ old('nin_number') }}" class="form-input" placeholder="e.g. 11-digit National Identification Number">
+                            <span class="text-[11px] text-blue-600 dark:text-blue-400 mt-1 block">Your NIN will be accepted as your temporary primary identification for screening while your passport is being processed.</span>
                         </div>
 
                         <div class="sm:col-span-2">
@@ -272,6 +305,20 @@
                             <label class="form-label">Preferred Chinese Cities / Universities (If Any)</label>
                             <input type="text" name="preferred_cities" value="{{ old('preferred_cities') }}" class="form-input" placeholder="e.g. Beijing, Shanghai, Guangzhou, or leave blank for our team to match 3–5 top universities">
                         </div>
+
+                        <!-- Recommended Academic Publication link (Masters & PhD) -->
+                        <div class="sm:col-span-2 p-4 rounded-2xl border border-emerald-200 dark:border-emerald-800/60 bg-emerald-50/50 dark:bg-emerald-950/20 transition-all duration-300" id="publicationSection">
+                            <div class="flex items-center justify-between mb-1">
+                                <label class="form-label font-bold text-slate-900 dark:text-white mb-0">
+                                    Previous Academic Publication / Research Link
+                                    <span class="text-xs font-bold text-emerald-700 dark:text-emerald-400 bg-emerald-100 dark:bg-emerald-900/60 px-2.5 py-0.5 rounded-full ml-1.5">Recommended for Master's &amp; PhD</span>
+                                </label>
+                            </div>
+                            <input type="url" name="academic_publication_link" value="{{ old('academic_publication_link') }}" class="form-input" placeholder="e.g. https://doi.org/... or Google Scholar profile, conference paper, or university repository URL">
+                            <span class="text-[11px] text-slate-500 dark:text-slate-400 mt-1.5 block">
+                                Provide links to your published journal articles, conference papers, undergraduate thesis, or Google Scholar profile. Highly advantageous for Master's and PhD scholarship admissions.
+                            </span>
+                        </div>
                     </div>
 
                     <div class="pt-6 border-t border-slate-100 dark:border-gray-800 flex items-center justify-between">
@@ -292,11 +339,17 @@
                     </div>
 
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
-                        <!-- 1. International Passport -->
-                        <div>
+                        <!-- 1. International Passport or NIN Upload -->
+                        <div id="passportUploadBox">
                             <label class="form-label">1. International Passport Data Page <span class="text-red-500">*</span></label>
                             <input type="file" name="passport_data_page" id="passportFile" required accept=".pdf,.jpg,.jpeg,.png" class="form-input text-xs">
                             <span class="text-[11px] text-slate-400 mt-1 block">Clear colour scan of the photo data page</span>
+                        </div>
+
+                        <div id="ninUploadBox" class="hidden">
+                            <label class="form-label">1. National Identity Slip (NIN Slip / NIMC Card) <span class="text-red-500">*</span></label>
+                            <input type="file" name="nin_slip" id="ninFile" accept=".pdf,.jpg,.jpeg,.png" class="form-input text-xs">
+                            <span class="text-[11px] text-blue-600 dark:text-blue-400 mt-1 block">Clear scan or photo of your NIN slip or National ID card while passport is in progress</span>
                         </div>
 
                         <!-- 2. Academic Certificate -->
@@ -331,7 +384,7 @@
                         <div>
                             <label class="form-label">6. Study Plan / Personal Statement File</label>
                             <input type="file" name="study_plan_file" accept=".pdf,.doc,.docx" class="form-input text-xs">
-                            <span class="text-[11px] text-slate-400 mt-1 block">Or type it directly in the text box below</span>
+                            <span class="text-[11px] text-slate-400 mt-1 block">Upload your Study Plan or Personal Statement (PDF or Word document)</span>
                         </div>
 
                         <!-- 7. Recommendation Letters -->
@@ -342,28 +395,32 @@
                         </div>
 
                         <!-- 8. Physical Examination Report -->
-                        <div>
-                            <label class="form-label">8. Physical Examination Report (When requested)</label>
-                            <input type="file" name="physical_exam" accept=".pdf,.jpg,.jpeg,.png" class="form-input text-xs">
-                            <span class="text-[11px] text-slate-400 mt-1 block">Optional at registration; can be uploaded later</span>
+                        <div class="sm:col-span-2 p-4 rounded-2xl border border-slate-200 dark:border-gray-700 bg-slate-50/80 dark:bg-slate-900/40 space-y-3">
+                            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+                                <div>
+                                    <label class="form-label mb-0 font-bold text-sm text-slate-900 dark:text-white">
+                                        8. Physical Examination Report for Foreigners (Medical Form)
+                                    </label>
+                                    <p class="text-xs text-slate-500 dark:text-slate-400 mt-0.5">
+                                        Standard Chinese university/visa medical examination form. Optional at initial submission; required prior to departure.
+                                    </p>
+                                </div>
+                                <a href="{{ route('scholarship.download-physical-exam') }}" target="_blank" class="inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold text-blue-700 dark:text-blue-300 bg-blue-100 hover:bg-blue-200 dark:bg-blue-900/50 dark:hover:bg-blue-800/50 transition-colors shrink-0 shadow-xs">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+                                    Download Official Medical Form (PDF) &darr;
+                                </a>
+                            </div>
+                            <div>
+                                <input type="file" name="physical_exam" accept=".pdf,.jpg,.jpeg,.png" class="form-input text-xs">
+                                <span class="text-[11px] text-slate-400 mt-1 block">Download the form above, have it completed, signed, and stamped by a licensed hospital/physician, then upload the stamped scan here.</span>
+                            </div>
                         </div>
 
-                        <!-- 9. Introduction Video -->
-                        <div>
-                            <label class="form-label">9. Introduction Video File (Optional, Max 25MB)</label>
-                            <input type="file" name="intro_video_file" accept=".mp4,.mov,.webm" class="form-input text-xs">
-                            <span class="text-[11px] text-slate-400 mt-1 block">1–2 min video in English (strengthens scholarship chances)</span>
-                        </div>
-
-                        <div>
-                            <label class="form-label">9b. Video Link (YouTube or Google Drive)</label>
-                            <input type="url" name="intro_video_url" value="{{ old('intro_video_url') }}" class="form-input" placeholder="https://youtube.com/... or Google Drive link">
-                        </div>
-
-                        <!-- Text Study Plan -->
+                        <!-- 9. Video Link -->
                         <div class="sm:col-span-2">
-                            <label class="form-label">Study Plan / Personal Statement (Text)</label>
-                            <textarea name="study_plan_text" rows="3" class="form-input" placeholder="Explain your academic background, reasons for wanting to study in China, and career aspirations...">{{ old('study_plan_text') }}</textarea>
+                            <label class="form-label font-bold text-slate-900 dark:text-white">9. Video Link (YouTube or Google Drive)</label>
+                            <input type="url" name="intro_video_url" value="{{ old('intro_video_url') }}" class="form-input" placeholder="https://youtube.com/... or Google Drive link">
+                            <span class="text-[11px] text-slate-400 mt-1 block">Optional: 1–2 min self-introduction video in English hosted on YouTube or Google Drive (significantly strengthens scholarship selection chances).</span>
                         </div>
                     </div>
 
@@ -509,6 +566,56 @@
         }
     }
 
+    function togglePassportNIN(val) {
+        const passportFields = document.getElementById('passportFields');
+        const ninFields = document.getElementById('ninFields');
+        const passportUploadBox = document.getElementById('passportUploadBox');
+        const ninUploadBox = document.getElementById('ninUploadBox');
+        const passportFile = document.getElementById('passportFile');
+        const ninFile = document.getElementById('ninFile');
+        const ninNumberInput = document.getElementById('ninNumberInput');
+        const passportOptionLabel = document.getElementById('passportOptionLabel');
+        const ninOptionLabel = document.getElementById('ninOptionLabel');
+
+        if (val === 'in_progress_or_unavailable') {
+            if (passportFields) passportFields.classList.add('hidden');
+            if (ninFields) ninFields.classList.remove('hidden');
+            if (passportUploadBox) passportUploadBox.classList.add('hidden');
+            if (ninUploadBox) ninUploadBox.classList.remove('hidden');
+
+            if (ninNumberInput) ninNumberInput.required = true;
+            if (ninFile) ninFile.required = true;
+            if (passportFile) passportFile.required = false;
+
+            if (ninOptionLabel) {
+                ninOptionLabel.classList.add('border-blue-500', 'bg-blue-50/50', 'dark:bg-blue-950/20');
+                ninOptionLabel.classList.remove('border-slate-200', 'dark:border-gray-700');
+            }
+            if (passportOptionLabel) {
+                passportOptionLabel.classList.remove('border-blue-500', 'bg-blue-50/50', 'dark:bg-blue-950/20');
+                passportOptionLabel.classList.add('border-slate-200', 'dark:border-gray-700');
+            }
+        } else {
+            if (passportFields) passportFields.classList.remove('hidden');
+            if (ninFields) ninFields.classList.add('hidden');
+            if (passportUploadBox) passportUploadBox.classList.remove('hidden');
+            if (ninUploadBox) ninUploadBox.classList.add('hidden');
+
+            if (ninNumberInput) ninNumberInput.required = false;
+            if (ninFile) ninFile.required = false;
+            if (passportFile) passportFile.required = true;
+
+            if (passportOptionLabel) {
+                passportOptionLabel.classList.add('border-blue-500', 'bg-blue-50/50', 'dark:bg-blue-950/20');
+                passportOptionLabel.classList.remove('border-slate-200', 'dark:border-gray-700');
+            }
+            if (ninOptionLabel) {
+                ninOptionLabel.classList.remove('border-blue-500', 'bg-blue-50/50', 'dark:bg-blue-950/20');
+                ninOptionLabel.classList.add('border-slate-200', 'dark:border-gray-700');
+            }
+        }
+    }
+
     function nextStep(target) {
         // Validation for step 1
         if (currentStep === 1) {
@@ -527,6 +634,15 @@
             if (!phone.checkValidity()) {
                 phone.reportValidity();
                 return;
+            }
+
+            const currentStatus = document.querySelector('input[name="passport_status"]:checked')?.value || 'available';
+            if (currentStatus === 'in_progress_or_unavailable') {
+                const ninNumberInput = document.getElementById('ninNumberInput');
+                if (ninNumberInput && !ninNumberInput.checkValidity()) {
+                    ninNumberInput.reportValidity();
+                    return;
+                }
             }
         }
 
@@ -547,16 +663,26 @@
 
         // Validation for step 3
         if (currentStep === 3) {
-            const passport = document.getElementById('passportFile');
+            const currentStatus = document.querySelector('input[name="passport_status"]:checked')?.value || 'available';
+            if (currentStatus === 'in_progress_or_unavailable') {
+                const ninFile = document.getElementById('ninFile');
+                if (ninFile && !ninFile.checkValidity()) {
+                    ninFile.reportValidity();
+                    return;
+                }
+            } else {
+                const passport = document.getElementById('passportFile');
+                if (passport && !passport.checkValidity()) {
+                    passport.reportValidity();
+                    return;
+                }
+            }
+
             const cert = document.getElementById('certFile');
             const transcript = document.getElementById('transcriptFile');
             const cv = document.getElementById('cvFile');
             const photo = document.getElementById('photoFile');
 
-            if (passport && !passport.checkValidity()) {
-                passport.reportValidity();
-                return;
-            }
             if (cert && !cert.checkValidity()) {
                 cert.reportValidity();
                 return;
@@ -584,15 +710,37 @@
 
     function toggleAcademicNotes(level) {
         const note = document.getElementById('academicLevelNote');
-        if (!note) return;
-        if (level === 'undergraduate') {
-            note.innerHTML = '<strong>Undergraduate Stream:</strong> Secondary school certificate (WAEC/NECO/High School) is required. Minimum age is typically 18 at university matriculation.';
-        } else if (level === 'postgraduate_masters' || level === 'postgraduate_phd') {
-            note.innerHTML = '<strong>Postgraduate Stream:</strong> Bachelor\'s degree certificate, academic transcripts, and 2 academic recommendation letters are required.';
-        } else {
-            note.innerHTML = '<strong>Requirement notice:</strong> Requirements depend on the university, scholarship category, and programme. Our team will screen your qualifications accordingly.';
+        const pubSection = document.getElementById('publicationSection');
+
+        if (note) {
+            if (level === 'undergraduate') {
+                note.innerHTML = '<strong>Undergraduate Stream:</strong> Secondary school certificate (WAEC/NECO/High School) is required. Minimum age is typically 18 at university matriculation.';
+            } else if (level === 'postgraduate_masters' || level === 'postgraduate_phd') {
+                note.innerHTML = '<strong>Postgraduate Stream:</strong> Bachelor\'s degree certificate, academic transcripts, and 2 academic recommendation letters are required.';
+            } else {
+                note.innerHTML = '<strong>Requirement notice:</strong> Requirements depend on the university, scholarship category, and programme. Our team will screen your qualifications accordingly.';
+            }
+        }
+
+        if (pubSection) {
+            if (level === 'postgraduate_masters' || level === 'postgraduate_phd') {
+                pubSection.classList.add('ring-2', 'ring-emerald-500/50', 'shadow-md');
+            } else {
+                pubSection.classList.remove('ring-2', 'ring-emerald-500/50', 'shadow-md');
+            }
         }
     }
+
+    document.addEventListener('DOMContentLoaded', function() {
+        const checkedPassportStatus = document.querySelector('input[name="passport_status"]:checked');
+        if (checkedPassportStatus) {
+            togglePassportNIN(checkedPassportStatus.value);
+        }
+        const academicLevel = document.getElementById('academicLevel');
+        if (academicLevel && academicLevel.value) {
+            toggleAcademicNotes(academicLevel.value);
+        }
+    });
 
     document.getElementById('scholarshipForm').addEventListener('submit', function(e) {
         const terms = document.getElementById('termsAccepted');

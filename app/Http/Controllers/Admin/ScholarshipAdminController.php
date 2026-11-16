@@ -5,7 +5,12 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\ScholarshipApplication;
 use App\Models\User;
+use App\Mail\ScholarshipStageUpdatedEmail;
+use App\Mail\ScholarshipPaymentConfirmedEmail;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -103,7 +108,15 @@ class ScholarshipAdminController extends Controller
             $updateData['internal_notes'] = $validated['internal_notes'];
         }
 
+        $oldStage = (int) $application->stage;
         $application->update($updateData);
+
+        // Notify applicant of journey milestone update via email
+        try {
+            Mail::to($application->email)->send(new ScholarshipStageUpdatedEmail($application, $oldStage, $stageNum));
+        } catch (\Exception $e) {
+            Log::error('Failed to send scholarship stage update email', ['error' => $e->getMessage()]);
+        }
 
         return back()->with('success', "Application updated to Stage {$stageNum}: " . ($stageInfo['title'] ?? ''));
     }
@@ -131,6 +144,46 @@ class ScholarshipAdminController extends Controller
         }
 
         $application->update($updateData);
+
+        // If marked paid manually, send payment confirmation receipt
+        if ($status === 'paid') {
+            try {
+                $tx = \App\Models\Transaction::where('scholarship_application_id', $application->id)
+                    ->whereJsonContains('metadata->milestone', $milestone)
+                    ->latest()
+                    ->first();
+
+                if (!$tx) {
+                    $amountUsd = $milestone === 'initial_fee' ? 200.00 : ($milestone === 'commitment_deposit' ? 250.00 : 850.00);
+                    $rate = (float) config('services.scholarship.usd_to_ngn_rate', 1600);
+                    $tx = \App\Models\Transaction::create([
+                        'user_id' => $application->user_id ?? auth()->id(),
+                        'scholarship_application_id' => $application->id,
+                        'reference' => 'SCH_MANUAL_' . strtoupper(Str::random(8)),
+                        'amount' => $amountUsd * $rate,
+                        'currency' => 'NGN',
+                        'status' => 'successful',
+                        'gateway' => 'manual',
+                        'metadata' => [
+                            'milestone' => $milestone,
+                            'amount_usd' => $amountUsd,
+                            'exchange_rate' => $rate,
+                            'marked_by' => auth()->user()?->name ?? 'Staff',
+                        ],
+                    ]);
+                }
+
+                $milestoneTitle = match($milestone) {
+                    'commitment_deposit' => 'Commitment Deposit',
+                    'final_fee' => 'Final Agency Service Fee',
+                    default => 'Initial Application Payment',
+                };
+
+                Mail::to($application->email)->send(new ScholarshipPaymentConfirmedEmail($application, $tx, $milestoneTitle));
+            } catch (\Exception $e) {
+                Log::error('Failed to send payment confirmation email on manual milestone update', ['error' => $e->getMessage()]);
+            }
+        }
 
         return back()->with('success', 'Payment milestone status updated successfully.');
     }

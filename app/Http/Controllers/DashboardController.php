@@ -652,16 +652,40 @@ class DashboardController extends Controller
                 ] : null,
             ]);
 
+        $scholarships = \App\Models\ScholarshipApplication::where('user_id', $user->id)
+            ->orWhere('email', $user->email)
+            ->with(['assignedAgent:id,name,whatsapp_number'])
+            ->orderBy('created_at', 'desc')
+            ->get()
+            ->map(fn($sch) => [
+                'id'                     => $sch->id,
+                'application_no'         => $sch->application_no,
+                'tracking_token'         => $sch->tracking_token,
+                'full_name'              => $sch->full_name,
+                'academic_level'         => $sch->academic_level,
+                'desired_field_of_study' => $sch->desired_field_of_study,
+                'stage'                  => (int) $sch->stage,
+                'stage_title'            => \App\Models\ScholarshipApplication::STAGES[(int) $sch->stage]['title'] ?? "Stage {$sch->stage}",
+                'status'                 => $sch->status,
+                'created_at_formatted'   => $sch->created_at->format('M d, Y'),
+                'initial_fee_status'     => $sch->initial_fee_status,
+                'assigned_agent'         => $sch->assignedAgent ? [
+                    'name'             => $sch->assignedAgent->name,
+                    'whatsapp_number'  => $sch->assignedAgent->whatsapp_number,
+                ] : null,
+            ]);
+
         $stats = [
-            ['title' => 'Total Requests', 'value' => $rfqs->count(), 'color' => 'blue'],
-            ['title' => 'Pending',        'value' => $rfqs->where('status', 'pending')->count() + $rfqs->where('status', 'assigned')->count(), 'color' => 'orange'],
-            ['title' => 'In Progress',    'value' => $rfqs->whereIn('status', ['sourcing', 'purchased', 'shipped'])->count(), 'color' => 'purple'],
-            ['title' => 'Completed',      'value' => $rfqs->where('status', 'completed')->count(), 'color' => 'green'],
+            ['title' => 'Sourcing RFQs',       'value' => $rfqs->count(), 'color' => 'blue'],
+            ['title' => 'Scholarship Files',   'value' => $scholarships->count(), 'color' => 'orange'],
+            ['title' => 'In Progress',         'value' => $rfqs->whereIn('status', ['sourcing', 'purchased', 'shipped'])->count() + $scholarships->where('status', 'in_progress')->count(), 'color' => 'purple'],
+            ['title' => 'Completed',           'value' => $rfqs->where('status', 'completed')->count() + $scholarships->where('status', 'completed')->count(), 'color' => 'green'],
         ];
 
         return Inertia::render('Customer/Dashboard', [
-            'rfqs'  => $rfqs,
-            'stats' => $stats,
+            'rfqs'         => $rfqs,
+            'scholarships' => $scholarships,
+            'stats'        => $stats,
         ]);
     }
 }
