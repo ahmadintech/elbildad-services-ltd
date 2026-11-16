@@ -297,10 +297,185 @@ AND p.name IN (
   'manage_items', 'view_expenses', 'create_expenses', 'edit_expenses', 'export_expenses', 'view_reports'
 );
 
+-- 14. Scholarship Applications Table (China Scholarship Programme & 12-Stage Journey)
+CREATE TABLE IF NOT EXISTS `scholarship_applications` (
+  `id` CHAR(36) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `application_no` VARCHAR(255) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `tracking_token` VARCHAR(255) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `user_id` CHAR(36) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `full_name` VARCHAR(255) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `email` VARCHAR(255) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `phone` VARCHAR(255) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `whatsapp` VARCHAR(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `dob` DATE DEFAULT NULL,
+  `gender` VARCHAR(50) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `nationality` VARCHAR(100) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'Nigerian',
+  `residential_address` TEXT COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `passport_number` VARCHAR(100) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `passport_expiry_date` DATE DEFAULT NULL,
+  `academic_level` VARCHAR(100) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `desired_field_of_study` VARCHAR(255) COLLATE utf8mb4_unicode_ci NOT NULL,
+  `preferred_language` VARCHAR(50) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'English',
+  `previous_institution` VARCHAR(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `previous_course` VARCHAR(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `graduation_year` VARCHAR(50) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `gpa_or_grade` VARCHAR(100) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `scholarship_category_interest` VARCHAR(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `preferred_universities` TEXT COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `preferred_cities` TEXT COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `passport_data_page_path` VARCHAR(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `academic_certificate_path` VARCHAR(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `academic_transcript_path` VARCHAR(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `cv_path` VARCHAR(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `study_plan_path` VARCHAR(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `study_plan_text` TEXT COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `passport_photo_path` VARCHAR(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `recommendation_letters_paths` JSON DEFAULT NULL,
+  `physical_exam_path` VARCHAR(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `intro_video_path` VARCHAR(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `intro_video_url` VARCHAR(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `stage` TINYINT UNSIGNED NOT NULL DEFAULT 1,
+  `status` VARCHAR(100) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'online_registration',
+  `initial_fee_status` VARCHAR(50) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'unpaid',
+  `initial_fee_amount` DECIMAL(10, 2) NOT NULL DEFAULT 200.00,
+  `initial_fee_paid_at` TIMESTAMP NULL DEFAULT NULL,
+  `commitment_deposit_status` VARCHAR(50) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'unpaid',
+  `commitment_deposit_amount` DECIMAL(10, 2) NOT NULL DEFAULT 250.00,
+  `commitment_deposit_paid_at` TIMESTAMP NULL DEFAULT NULL,
+  `final_fee_status` VARCHAR(50) COLLATE utf8mb4_unicode_ci NOT NULL DEFAULT 'unpaid',
+  `final_fee_amount` DECIMAL(10, 2) NOT NULL DEFAULT 850.00,
+  `final_fee_paid_at` TIMESTAMP NULL DEFAULT NULL,
+  `assigned_agent_id` CHAR(36) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `selected_universities` JSON DEFAULT NULL,
+  `admission_document_path` VARCHAR(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `jw202_document_path` VARCHAR(255) COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `internal_notes` TEXT COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `agent_notes_to_student` TEXT COLLATE utf8mb4_unicode_ci DEFAULT NULL,
+  `created_at` TIMESTAMP NULL DEFAULT NULL,
+  `updated_at` TIMESTAMP NULL DEFAULT NULL,
+  `deleted_at` TIMESTAMP NULL DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `scholarship_app_no_unique` (`application_no`),
+  UNIQUE KEY `scholarship_tracking_token_unique` (`tracking_token`),
+  KEY `scholarship_user_id_foreign` (`user_id`),
+  KEY `scholarship_agent_id_foreign` (`assigned_agent_id`),
+  KEY `scholarship_stage_idx` (`stage`),
+  KEY `scholarship_status_idx` (`status`),
+  CONSTRAINT `scholarship_user_id_foreign` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE SET NULL,
+  CONSTRAINT `scholarship_agent_id_foreign` FOREIGN KEY (`assigned_agent_id`) REFERENCES `users` (`id`) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- 15. Add scholarship_application_id to Transactions Table
+ALTER TABLE `transactions`
+  ADD COLUMN IF NOT EXISTS `scholarship_application_id` CHAR(36) COLLATE utf8mb4_unicode_ci NULL AFTER `rfq_id`,
+  ADD CONSTRAINT `transactions_scholarship_foreign` FOREIGN KEY (`scholarship_application_id`) REFERENCES `scholarship_applications` (`id`) ON DELETE SET NULL;
+
+-- 16. Seed Scholarship Permissions
+INSERT IGNORE INTO `permissions` (`id`, `name`, `guard_name`, `created_at`, `updated_at`) VALUES
+(UUID(), 'menu_scholarships', 'web', NOW(), NOW()),
+(UUID(), 'view_scholarships', 'web', NOW(), NOW()),
+(UUID(), 'manage_scholarships', 'web', NOW(), NOW()),
+(UUID(), 'edit_scholarships', 'web', NOW(), NOW()),
+(UUID(), 'manage_scholarship_status', 'web', NOW(), NOW()),
+(UUID(), 'assign_scholarships', 'web', NOW(), NOW()),
+(UUID(), 'delete_scholarships', 'web', NOW(), NOW());
+
+-- 17. Ensure Scholar Agent Role Exists
+INSERT IGNORE INTO `roles` (`id`, `name`, `guard_name`, `created_at`, `updated_at`) VALUES
+(UUID(), 'scholar_agent', 'web', NOW(), NOW());
+
+-- Grant scholarship permissions to Scholar Agent role
+INSERT IGNORE INTO `role_has_permissions` (`permission_id`, `role_id`)
+SELECT p.id, r.id FROM `permissions` p
+CROSS JOIN `roles` r
+WHERE r.name = 'scholar_agent'
+AND p.name IN (
+  'menu_dashboard', 'menu_scholarships', 'menu_tasks', 'menu_profile',
+  'view_dashboard', 'view_scholarships', 'manage_scholarships', 'edit_scholarships',
+  'manage_scholarship_status', 'view_tasks', 'create_tasks', 'edit_tasks'
+);
+
 -- Grant all permissions to super roles (admin, owner, super_admin)
 INSERT IGNORE INTO `role_has_permissions` (`permission_id`, `role_id`)
 SELECT p.id, r.id FROM `permissions` p
 CROSS JOIN `roles` r
 WHERE r.name IN ('admin', 'owner', 'super_admin');
+
+-- 18. Default Scholar Agent User Account (Email: scholar_agent@elbildad.ng, Password: password)
+INSERT IGNORE INTO `users` (`id`, `name`, `email`, `password`, `email_verified_at`, `created_at`, `updated_at`)
+VALUES ('01a1d545-92a5-73ed-9f51-b861bd70bee7', 'Scholarship Agent', 'scholar_agent@elbildad.ng', '$2y$12$UVi5c7OPW4wEyBBnzuApKuXS4Bd3Dks63vC5J5Ov/W2ILC4ldk6mK', NOW(), NOW(), NOW());
+
+INSERT IGNORE INTO `model_has_roles` (`role_id`, `model_type`, `model_id`)
+SELECT r.id, 'App\\Models\\User', u.id
+FROM `roles` r
+JOIN `users` u ON u.email = 'scholar_agent@elbildad.ng'
+WHERE r.name = 'scholar_agent';
+
+-- 19. Sample Seed Data for 5 Nigerian Scholarship Students (Degree & Master's)
+INSERT IGNORE INTO `scholarship_applications` (
+  `id`, `application_no`, `tracking_token`, `full_name`, `email`, `phone`, `whatsapp`, `dob`, `gender`,
+  `nationality`, `residential_address`, `passport_number`, `passport_expiry_date`, `academic_level`,
+  `desired_field_of_study`, `preferred_language`, `previous_institution`, `previous_course`,
+  `graduation_year`, `gpa_or_grade`, `scholarship_category_interest`, `preferred_universities`,
+  `preferred_cities`, `stage`, `status`, `initial_fee_status`, `initial_fee_amount`, `initial_fee_paid_at`,
+  `commitment_deposit_status`, `commitment_deposit_amount`, `commitment_deposit_paid_at`,
+  `final_fee_status`, `final_fee_amount`, `assigned_agent_id`, `selected_universities`,
+  `internal_notes`, `agent_notes_to_student`, `created_at`, `updated_at`
+) VALUES
+(
+  UUID(), 'SCH-2026-1001', 'tok_chinedu_okafor_2026', 'Chinedu Emeka Okafor', 'chinedu.okafor@example.ng',
+  '+2348031234567', '+2348031234567', '2005-06-15', 'Male', 'Nigerian',
+  '14 Allen Avenue, Ikeja, Lagos State', 'A10982341', '2030-08-20', 'undergraduate',
+  'Computer Science & Artificial Intelligence', 'English', 'King\'s College Lagos', 'Pure Sciences',
+  '2024', 'WASSCE: 7 Distinctions (A1 Math, A1 F/Math, A1 Physics)', 'Full Scholarship (CSC / Chinese Government)',
+  'Tsinghua, Zhejiang, or Harbin Institute of Technology', 'Beijing, Hangzhou, Harbin',
+  5, 'university_selection', 'paid', 200.00, NOW(), 'paid', 250.00, NOW(), 'unpaid', 850.00,
+  '01a1d545-92a5-73ed-9f51-b861bd70bee7', '["Tsinghua University (Beijing)", "Zhejiang University (Hangzhou)", "Harbin Institute of Technology (Harbin)"]',
+  'Exceptional WASSCE results. Strong candidate for CSC full tuition + stipend.', 'Shortlisted 4 premier science & tech universities.', NOW(), NOW()
+),
+(
+  UUID(), 'SCH-2026-1002', 'tok_amina_bello_2026', 'Amina Zainab Bello', 'amina.bello@example.ng',
+  '+2348129876543', '+2348129876543', '1999-11-24', 'Female', 'Nigerian',
+  'Plot 45, 1st Avenue, Gwarinpa, Abuja FCT', 'A12456789', '2029-04-10', 'postgraduate_masters',
+  'Public Health & Global Health Epidemiology (M.Sc)', 'English', 'Ahmadu Bello University (ABU Zaria)', 'Biochemistry',
+  '2023', 'First Class Honours (CGPA: 4.82 / 5.00)', 'Full Scholarship (CSC / Chinese Government)',
+  'Fudan University, Peking University Health Science Center', 'Shanghai, Beijing',
+  8, 'interview_scheduled', 'paid', 200.00, NOW(), 'paid', 250.00, NOW(), 'unpaid', 850.00,
+  '01a1d545-92a5-73ed-9f51-b861bd70bee7', '["Fudan University (Shanghai Medical College)", "Peking University Health Science Center"]',
+  'Faculty interview scheduled with School of Public Health at Fudan University.', 'Your mock interview is scheduled for Thursday.', NOW(), NOW()
+),
+(
+  UUID(), 'SCH-2026-1003', 'tok_tunde_adeleke_2026', 'Tunde Babatunde Adeleke', 'tunde.adeleke@example.ng',
+  '+2348055551234', '+2348055551234', '2004-03-08', 'Male', 'Nigerian',
+  'Ring Road, Bodija, Ibadan, Oyo State', 'A14567890', '2031-01-15', 'undergraduate',
+  'Mechanical & Mechatronics Engineering (B.Eng)', 'English', 'Federal Government College Odogbolu', 'Sciences',
+  '2023', 'WASSCE: 6 Distinctions, 2 Credits', 'University Presidential Scholarship',
+  'Wuhan University of Technology, Jiangsu University', 'Wuhan, Nanjing',
+  2, 'initial_payment_pending', 'unpaid', 200.00, NULL, 'unpaid', 250.00, NULL, 'unpaid', 850.00,
+  '01a1d545-92a5-73ed-9f51-b861bd70bee7', NULL,
+  'Awaiting initial $200 processing fee.', 'Please complete initial processing fee via checkout.', NOW(), NOW()
+),
+(
+  UUID(), 'SCH-2026-1004', 'tok_fatima_danbatta_2026', 'Fatima Usman Danbatta', 'fatima.danbatta@example.ng',
+  '+2348067890123', '+2348067890123', '1998-09-19', 'Female', 'Nigerian',
+  'Nassarawa GRA, Kano Municipal, Kano State', 'A15678901', '2028-12-05', 'postgraduate_masters',
+  'International Business & Cross-Border Logistics (MBA)', 'English', 'Bayero University Kano (BUK)', 'Economics',
+  '2021', 'Second Class Upper (4.38 / 5.00 CGPA)', 'Provincial Government Scholarship',
+  'UIBE Beijing, Shanghai University of Finance and Economics', 'Beijing, Shanghai',
+  10, 'final_payment_pending', 'paid', 200.00, NOW(), 'paid', 250.00, NOW(), 'unpaid', 850.00,
+  '01a1d545-92a5-73ed-9f51-b861bd70bee7', '["University of International Business and Economics (UIBE Beijing)", "Shanghai Jiao Tong University"]',
+  'Admitted to UIBE Beijing with scholarship!', 'Congratulations! Please complete Stage 10 final processing fee.', NOW(), NOW()
+),
+(
+  UUID(), 'SCH-2026-1005', 'tok_somto_eze_2026', 'Somtochukwu David Eze', 'somto.eze@example.ng',
+  '+2348076543210', '+2348076543210', '2005-01-30', 'Male', 'Nigerian',
+  'Independence Layout, Enugu, Enugu State', 'A16789012', '2030-05-18', 'undergraduate',
+  'Clinical Medicine & Surgery (MBBS - English Medium)', 'English', 'Loyola Jesuit College Abuja', 'Sciences',
+  '2023', 'WASSCE: 8 A1 Distinctions', 'Full Scholarship (CSC / Chinese Government)',
+  'China Medical University, Nanjing Medical University', 'Shenyang, Nanjing',
+  11, 'admission_collected', 'paid', 200.00, NOW(), 'paid', 250.00, NOW(), 'paid', 850.00,
+  '01a1d545-92a5-73ed-9f51-b861bd70bee7', '["China Medical University (Shenyang)", "Nanjing Medical University"]',
+  'Admission notice and JW202 received from CMU Shenyang.', 'Your official JW202 and Admission Package have arrived!', NOW(), NOW()
+);
 
 SET FOREIGN_KEY_CHECKS = 1;

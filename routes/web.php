@@ -45,6 +45,17 @@ Route::post('/webhooks/zainpay/test', function (\Illuminate\Http\Request $reques
 Route::get('/visa-application', [\App\Http\Controllers\VisaApplicationController::class, 'create'])->name('visa.apply');
 Route::post('/visa-application', [\App\Http\Controllers\VisaApplicationController::class, 'store'])->name('visa.store');
 Route::get('/visa-application/success', [\App\Http\Controllers\VisaApplicationController::class, 'success'])->name('visa.success');
+
+// China Scholarship Programme Public Routes
+Route::get('/scholarships', [\App\Http\Controllers\ScholarshipController::class, 'details'])->name('scholarship.details');
+Route::get('/scholarships/apply', [\App\Http\Controllers\ScholarshipController::class, 'apply'])->name('scholarship.apply');
+Route::post('/scholarships/apply', [\App\Http\Controllers\ScholarshipController::class, 'store'])->name('scholarship.store');
+Route::get('/scholarships/track', [\App\Http\Controllers\ScholarshipController::class, 'track'])->name('scholarship.track');
+Route::get('/scholarships/{token}/checkout', [\App\Http\Controllers\ScholarshipController::class, 'checkout'])->name('scholarship.checkout');
+Route::get('/scholarships/{token}/verify-card', [\App\Http\Controllers\ScholarshipController::class, 'verifyCardPayment'])->name('scholarship.verify-card');
+Route::post('/scholarships/{token}/verify-dva', [\App\Http\Controllers\ScholarshipController::class, 'verifyDvaPayment'])->name('scholarship.verify-dva');
+Route::get('/scholarships/{token}/payment-status', [\App\Http\Controllers\ScholarshipController::class, 'paymentStatus'])->name('scholarship.payment-status');
+Route::get('/scholarships/{token}/status', [\App\Http\Controllers\ScholarshipController::class, 'status'])->name('scholarship.status');
 Route::get('/sourcing-companies', [\App\Http\Controllers\SourcingCompanyController::class, 'index'])->name('sourcing-companies.index');
 Route::get('/sourcing-companies/{sourcingCompany}', [\App\Http\Controllers\SourcingCompanyController::class, 'show'])->name('sourcing-companies.show');
 
@@ -90,6 +101,17 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::patch('/visa-application/{visaApplication}/status', [\App\Http\Controllers\VisaApplicationController::class, 'updateStatus'])
         ->middleware('role_or_permission:admin|owner|super_admin|visa_admin|visa_agent|manage_visa_applications')
         ->name('visa.applications.update-status');
+
+    // China Scholarship Programme Admin & Scholar Agent Routes
+    Route::middleware(['role_or_permission:admin|owner|super_admin|scholar_agent|manage_scholarships|view_scholarships'])->prefix('admin')->group(function () {
+        Route::get('/scholarships', [\App\Http\Controllers\Admin\ScholarshipAdminController::class, 'index'])->name('admin.scholarships.index');
+        Route::patch('/scholarships/{application}/status', [\App\Http\Controllers\Admin\ScholarshipAdminController::class, 'updateStatus'])->name('admin.scholarships.update-status');
+        Route::patch('/scholarships/{application}/payment-milestone', [\App\Http\Controllers\Admin\ScholarshipAdminController::class, 'updatePaymentMilestone'])->name('admin.scholarships.payment-milestone');
+        Route::patch('/scholarships/{application}/assign', [\App\Http\Controllers\Admin\ScholarshipAdminController::class, 'assignAgent'])->name('admin.scholarships.assign');
+        Route::patch('/scholarships/{application}/universities', [\App\Http\Controllers\Admin\ScholarshipAdminController::class, 'updateUniversities'])->name('admin.scholarships.universities');
+        Route::post('/scholarships/{application}/decision-documents', [\App\Http\Controllers\Admin\ScholarshipAdminController::class, 'uploadDecisionDocument'])->name('admin.scholarships.decision-documents');
+        Route::delete('/scholarships/{application}', [\App\Http\Controllers\Admin\ScholarshipAdminController::class, 'destroy'])->name('admin.scholarships.destroy');
+    });
 
     Route::prefix('admin')->group(function () {
         Route::middleware(['role_or_permission:admin|owner|super_admin|manage_users|view_users|manage_roles|manage_permissions|view_rfqs|manage_sourcing_companies|manage_categories|send_mail|manage_contact_messages|view_agent_activity|view_transactions|menu_users|menu_rfqs|menu_sourcing_companies|menu_transactions|menu_categories|menu_contact_messages|menu_send_mail|menu_agent_activity|menu_roles_permissions'])->group(function () {

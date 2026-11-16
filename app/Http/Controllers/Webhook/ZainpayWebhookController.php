@@ -115,6 +115,54 @@ class ZainpayWebhookController extends Controller
                     }
                 }
             }
+
+            // Trigger Scholarship processing if this is a scholarship milestone payment
+            $scholarshipId = $transaction->scholarship_application_id ?? ($transaction->metadata['scholarship_application_id'] ?? null);
+            if ($scholarshipId) {
+                $scholarship = \App\Models\ScholarshipApplication::find($scholarshipId);
+                if ($scholarship) {
+                    $milestone = $transaction->metadata['milestone'] ?? 'initial_fee';
+                    $milestoneTitle = 'Initial Application Payment';
+
+                    if ($milestone === 'commitment_deposit' || $scholarship->stage === 4) {
+                        $scholarship->commitment_deposit_status = 'paid';
+                        $scholarship->commitment_deposit_paid_at = now();
+                        $scholarship->stage = 5; // University Selection
+                        $scholarship->status = 'university_selection';
+                        $milestoneTitle = 'Commitment Deposit ($250)';
+                    } elseif ($milestone === 'final_fee' || $scholarship->stage === 10) {
+                        $scholarship->final_fee_status = 'paid';
+                        $scholarship->final_fee_paid_at = now();
+                        $scholarship->stage = 11; // Admission Result and Collection
+                        $scholarship->status = 'admission_result';
+                        $milestoneTitle = 'Final Service Fee Payment ($850)';
+                    } else {
+                        // Default: Initial Application Payment ($200)
+                        $scholarship->initial_fee_status = 'paid';
+                        $scholarship->initial_fee_paid_at = now();
+                        $scholarship->stage = 3; // Document Screening
+                        $scholarship->status = 'document_screening';
+                        $milestoneTitle = 'Initial Application Payment ($200)';
+                    }
+
+                    $scholarship->save();
+                    Log::info('Zainpay Webhook: Scholarship updated after payment', [
+                        'scholarship_id' => $scholarship->id,
+                        'stage' => $scholarship->stage,
+                        'milestone' => $milestone,
+                    ]);
+
+                    if ($scholarship->email) {
+                        try {
+                            Mail::to($scholarship->email)
+                                ->send(new \App\Mail\ScholarshipPaymentConfirmedEmail($scholarship, $transaction, $milestoneTitle));
+                            Log::info('Zainpay Webhook: Scholarship payment email sent', ['email' => $scholarship->email]);
+                        } catch (\Exception $e) {
+                            Log::error('Zainpay Webhook: Failed to send scholarship email', ['error' => $e->getMessage()]);
+                        }
+                    }
+                }
+            }
         } elseif (in_array($status, ['failed', 'cancelled', 'expired']) && !in_array($transaction->status, ['successful'])) {
             $transaction->update([
                 'status'   => 'failed',

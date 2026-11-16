@@ -289,6 +289,14 @@ const menuGroups = computed(() => {
     });
   }
 
+  if (canAccess("menu_scholarships", ["view_scholarships", "manage_scholarships"], ["admin", "owner", "super_admin", "scholar_agent"])) {
+    managementItems.push({
+      icon: PageIcon,
+      name: "Scholarships",
+      path: "/admin/scholarships",
+    });
+  }
+
   if (canAccess("menu_sourcing_companies", ["manage_sourcing_companies"], ["admin", "owner", "super_admin"])) {
     managementItems.push({
       icon: BoxCubeIcon,

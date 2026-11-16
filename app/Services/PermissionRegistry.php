@@ -67,6 +67,13 @@ class PermissionRegistry
                     'description' => 'Manage sourcing RFQ submissions, statuses, and agent assignments',
                 ],
                 [
+                    'key' => 'menu_scholarships',
+                    'name' => 'Scholarships',
+                    'path' => '/admin/scholarships',
+                    'icon' => 'PageIcon',
+                    'description' => 'Manage China Scholarship applications, student journeys, and 12-stage status updates',
+                ],
+                [
                     'key' => 'menu_sourcing_companies',
                     'name' => 'Sourcing Companies',
                     'path' => '/admin/sourcing-companies',
@@ -412,6 +419,38 @@ class PermissionRegistry
                     'description' => 'Review and update visa applicant statuses',
                 ],
             ],
+            'Scholarship Programme' => [
+                [
+                    'name' => 'view_scholarships',
+                    'label' => 'View Scholarship Applications',
+                    'description' => 'View student scholarship applications, documents, and journey status',
+                ],
+                [
+                    'name' => 'manage_scholarships',
+                    'label' => 'Manage Scholarship Applications',
+                    'description' => 'Create, edit, review, and process scholarship applications',
+                ],
+                [
+                    'name' => 'edit_scholarships',
+                    'label' => 'Edit Scholarship Applications',
+                    'description' => 'Update applicant data, universities, documents, and notes',
+                ],
+                [
+                    'name' => 'manage_scholarship_status',
+                    'label' => 'Manage Scholarship Stages & Status',
+                    'description' => 'Transition scholarship applications across the 12 journey stages and record payment milestones',
+                ],
+                [
+                    'name' => 'assign_scholarships',
+                    'label' => 'Assign Scholar Agent',
+                    'description' => 'Assign scholarship applications to specific scholar agents',
+                ],
+                [
+                    'name' => 'delete_scholarships',
+                    'label' => 'Delete Scholarship Applications',
+                    'description' => 'Soft delete or discard cancelled scholarship applications',
+                ],
+            ],
         ];
     }
 
@@ -564,6 +603,25 @@ class PermissionRegistry
                     'manage_visa_applications',
                 ],
             ],
+            'scholar_agent' => [
+                'name' => 'Scholarship Processing Agent',
+                'description' => 'Manage China Scholarship applications across all 12 stages, document reviews, university selections, and status updates.',
+                'permissions' => [
+                    'menu_dashboard',
+                    'menu_scholarships',
+                    'menu_tasks',
+                    'menu_profile',
+                    'view_dashboard',
+                    'view_scholarships',
+                    'manage_scholarships',
+                    'edit_scholarships',
+                    'manage_scholarship_status',
+                    'assign_scholarships',
+                    'view_tasks',
+                    'create_tasks',
+                    'edit_tasks',
+                ],
+            ],
         ];
     }
 
@@ -635,6 +693,10 @@ class PermissionRegistry
         if ($financeRole) {
             $financeRole->syncPermissions(self::getPresets()['finance']['permissions']);
         }
+
+        // Scholar Agent role
+        $scholarAgentRole = Role::firstOrCreate(['name' => 'scholar_agent', 'guard_name' => 'web']);
+        $scholarAgentRole->syncPermissions(self::getPresets()['scholar_agent']['permissions']);
 
         app()[PermissionRegistrar::class]->forgetCachedPermissions();
     }

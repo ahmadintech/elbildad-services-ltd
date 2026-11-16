@@ -62,8 +62,16 @@ return [
         'private_key' => env('ZAINPAY_PRIVATE_KEY'),
         'inline_key' => env('ZAINPAY_INLINE_KEY'),
         'zainbox_code' => env('ZAINPAY_ZAINBOX_CODE'),
+        'scholarship_zainbox_code' => env('ZAINPAY_SCHOLARSHIP_ZAINBOX_CODE', env('ZAINPAY_ZAINBOX_CODE')),
         'base_url' => env('ZAINPAY_BASE_URL', 'https://api.zainpay.ng'),
         'mode' => env('ZAINPAY_MODE', 'live'),
+    ],
+
+    'scholarship' => [
+        'usd_ngn_rate' => (float) env('SCHOLARSHIP_USD_NGN_RATE', 1600),
+        'initial_fee_usd' => (float) env('SCHOLARSHIP_INITIAL_FEE_USD', 200),
+        'deposit_fee_usd' => (float) env('SCHOLARSHIP_DEPOSIT_FEE_USD', 250),
+        'final_fee_usd' => (float) env('SCHOLARSHIP_FINAL_FEE_USD', 850),
     ],
 
 ];

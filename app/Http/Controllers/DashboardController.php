@@ -8,6 +8,7 @@ use App\Models\Payment;
 use App\Models\Estimate;
 use App\Models\User;
 use Illuminate\Http\Request;
+use Illuminate\Http\RedirectResponse;
 use Illuminate\View\View;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -18,7 +19,7 @@ class DashboardController extends Controller
     /**
      * Display the dashboard based on the user role.
      */
-    public function index(Request $request): Response|\Illuminate\View\View
+    public function index(Request $request): Response|View|RedirectResponse
     {
         $user = $request->user();
 
@@ -32,6 +33,10 @@ class DashboardController extends Controller
 
         if ($user->hasRole('visa_agent')) {
             return $this->visaAgentDashboard($user);
+        }
+
+        if ($user->hasRole('scholar_agent') && !$user->hasRole(['admin', 'owner', 'super_admin'])) {
+            return redirect()->route('admin.scholarships.index');
         }
 
         // Agents

@@ -384,6 +384,7 @@
         <p class="footer-col-title">Quick Links</p>
         <ul class="footer-links">
           <li><a href="/">Home</a></li>
+          <li><a href="/scholarships">China Scholarships</a></li>
           <li><a href="/contact">Contact Us</a></li>
           <li><a href="/rfq">Request Quote</a></li>
           <li><a href="/visa-application">Apply for Visa</a></li>
@@ -394,10 +395,11 @@
       <div>
         <p class="footer-col-title">Our Services</p>
         <ul class="footer-links">
+          <li><a href="/scholarships">China Scholarship Programme</a></li>
           <li><a href="/rfq">Product Sourcing</a></li>
           <li><a href="/rfq">Factory Inspection</a></li>
           <li><a href="/rfq">Freight & Logistics</a></li>
-          <li><a href="/visa-application">Visa & Study in China</a></li>
+          <li><a href="/visa-application">Visa Application</a></li>
         </ul>
       </div>
       <!-- Newsletter -->

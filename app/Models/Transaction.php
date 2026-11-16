@@ -14,6 +14,7 @@ class Transaction extends Model
     protected $fillable = [
         'user_id',
         'rfq_id',
+        'scholarship_application_id',
         'reference',
         'amount',
         'currency',
@@ -35,5 +36,10 @@ class Transaction extends Model
     public function rfq(): BelongsTo
     {
         return $this->belongsTo(Rfq::class);
+    }
+
+    public function scholarshipApplication(): BelongsTo
+    {
+        return $this->belongsTo(ScholarshipApplication::class, 'scholarship_application_id');
     }
 }

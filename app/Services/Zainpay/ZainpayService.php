@@ -171,4 +171,74 @@ class ZainpayService
             ];
         }
     }
+
+    /**
+     * Create a new Zainbox via Zainpay API
+     */
+    public function createZainbox(array $payload): array
+    {
+        try {
+            $response = Http::withToken($this->privateKey)
+                ->post("{$this->baseUrl}/zainbox/create/request", $payload);
+
+            $data = $response->json() ?? [];
+
+            Log::info('Zainpay create zainbox response', [
+                'status' => $response->status(),
+                'data' => $data,
+            ]);
+
+            if ($response->successful()) {
+                return [
+                    'success' => true,
+                    'data' => $data,
+                ];
+            }
+
+            return [
+                'success' => false,
+                'status' => $response->status(),
+                'message' => $data['description'] ?? $data['message'] ?? 'Failed to create Zainbox',
+                'data' => $data,
+            ];
+        } catch (\Exception $e) {
+            Log::error('Zainpay Zainbox creation error', [
+                'error' => $e->getMessage(),
+                'payload' => $payload,
+            ]);
+
+            return [
+                'success' => false,
+                'message' => $e->getMessage(),
+            ];
+        }
+    }
+
+    /**
+     * List all Zainboxes created on the account
+     */
+    public function getZainboxes(): array
+    {
+        try {
+            $response = Http::withToken($this->privateKey)
+                ->get("{$this->baseUrl}/zainbox/list");
+
+            if ($response->successful()) {
+                return [
+                    'success' => true,
+                    'data' => $response->json(),
+                ];
+            }
+
+            return [
+                'success' => false,
+                'message' => 'Failed to fetch zainboxes',
+            ];
+        } catch (\Exception $e) {
+            return [
+                'success' => false,
+                'message' => $e->getMessage(),
+            ];
+        }
+    }
 }
