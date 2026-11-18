@@ -11,6 +11,7 @@ use App\Services\Zainpay\ZainpayService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 class ScholarshipController extends Controller
@@ -50,18 +51,62 @@ class ScholarshipController extends Controller
     }
 
     /**
+     * Upload an individual document temporarily before final form submission.
+     */
+    public function tempUpload(Request $request)
+    {
+        $validated = $request->validate([
+            'file' => 'required|file|max:4096|mimes:jpg,jpeg,png,pdf,doc,docx',
+            'field_name' => 'nullable|string|max:100',
+        ]);
+
+        $file = $request->file('file');
+        $ext = strtolower($file->getClientOriginalExtension());
+        $filename = 'tmp_' . time() . '_' . Str::random(16) . '.' . $ext;
+
+        $path = $file->storeAs('scholarships/temp', $filename, 'public');
+
+        return response()->json([
+            'success' => true,
+            'temp_key' => $path,
+            'original_name' => $file->getClientOriginalName(),
+            'size_formatted' => round($file->getSize() / 1024) . ' KB',
+            'field_name' => $validated['field_name'] ?? null,
+        ]);
+    }
+
+    /**
      * Store new scholarship application and redirect to initial payment checkout.
      */
     public function store(Request $request)
     {
         $isPassportUnavailable = $request->input('passport_status') === 'in_progress_or_unavailable';
 
+        // Check if files exist via temporary background upload tokens
+        $hasPassport = $request->hasFile('passport_data_page') ||
+            ($request->filled('temp_passport_data_page') && Str::startsWith($request->input('temp_passport_data_page'), 'scholarships/temp/') && Storage::disk('public')->exists($request->input('temp_passport_data_page')));
+
+        $hasNin = $request->hasFile('nin_slip') ||
+            ($request->filled('temp_nin_slip') && Str::startsWith($request->input('temp_nin_slip'), 'scholarships/temp/') && Storage::disk('public')->exists($request->input('temp_nin_slip')));
+
+        $hasCert = $request->hasFile('academic_certificate') ||
+            ($request->filled('temp_academic_certificate') && Str::startsWith($request->input('temp_academic_certificate'), 'scholarships/temp/') && Storage::disk('public')->exists($request->input('temp_academic_certificate')));
+
+        $hasTranscript = $request->hasFile('academic_transcript') ||
+            ($request->filled('temp_academic_transcript') && Str::startsWith($request->input('temp_academic_transcript'), 'scholarships/temp/') && Storage::disk('public')->exists($request->input('temp_academic_transcript')));
+
+        $hasCv = $request->hasFile('cv') ||
+            ($request->filled('temp_cv') && Str::startsWith($request->input('temp_cv'), 'scholarships/temp/') && Storage::disk('public')->exists($request->input('temp_cv')));
+
+        $hasPhoto = $request->hasFile('passport_photo') ||
+            ($request->filled('temp_passport_photo') && Str::startsWith($request->input('temp_passport_photo'), 'scholarships/temp/') && Storage::disk('public')->exists($request->input('temp_passport_photo')));
+
         $validated = $request->validate([
             // Personal Information
             'full_name' => 'required|string|max:255',
             'email' => 'required|email|max:255',
             'phone' => 'required|string|max:50',
-            'whatsapp' => 'nullable|string|max:50',
+            'whatsapp' => 'required|string|max:50',
             'dob' => 'nullable|date',
             'gender' => 'nullable|string|in:Male,Female,Other',
             'nationality' => 'nullable|string|max:100',
@@ -85,18 +130,17 @@ class ScholarshipController extends Controller
             'preferred_cities' => 'nullable|string|max:500',
             'intro_video_url' => 'nullable|url|max:1000',
 
-            // Document Uploads (9 Requirements)
-            'passport_data_page' => $isPassportUnavailable ? 'nullable|file|mimes:jpg,jpeg,png,pdf|max:5120' : 'required|file|mimes:jpg,jpeg,png,pdf|max:5120',
-            'nin_slip' => $isPassportUnavailable ? 'required|file|mimes:jpg,jpeg,png,pdf|max:5120' : 'nullable|file|mimes:jpg,jpeg,png,pdf|max:5120',
-            'academic_certificate' => 'required|file|mimes:jpg,jpeg,png,pdf|max:5120',
-            'academic_transcript' => 'required|file|mimes:jpg,jpeg,png,pdf|max:5120',
-            'cv' => 'required|file|mimes:jpg,jpeg,png,pdf,doc,docx|max:5120',
-            'study_plan_file' => 'nullable|file|mimes:jpg,jpeg,png,pdf,doc,docx|max:5120',
-            'passport_photo' => 'required|file|mimes:jpg,jpeg,png|max:3072',
+            // Document Uploads (Max 4MB per document)
+            'passport_data_page' => ($isPassportUnavailable || $hasPassport) ? 'nullable|file|mimes:jpg,jpeg,png,pdf|max:4096' : 'required|file|mimes:jpg,jpeg,png,pdf|max:4096',
+            'nin_slip' => (!$isPassportUnavailable || $hasNin) ? 'nullable|file|mimes:jpg,jpeg,png,pdf|max:4096' : 'required|file|mimes:jpg,jpeg,png,pdf|max:4096',
+            'academic_certificate' => $hasCert ? 'nullable|file|mimes:jpg,jpeg,png,pdf|max:4096' : 'required|file|mimes:jpg,jpeg,png,pdf|max:4096',
+            'academic_transcript' => $hasTranscript ? 'nullable|file|mimes:jpg,jpeg,png,pdf|max:4096' : 'required|file|mimes:jpg,jpeg,png,pdf|max:4096',
+            'cv' => $hasCv ? 'nullable|file|mimes:jpg,jpeg,png,pdf,doc,docx|max:4096' : 'required|file|mimes:jpg,jpeg,png,pdf,doc,docx|max:4096',
+            'study_plan_file' => 'nullable|file|mimes:jpg,jpeg,png,pdf,doc,docx|max:4096',
+            'passport_photo' => $hasPhoto ? 'nullable|file|mimes:jpg,jpeg,png|max:4096' : 'required|file|mimes:jpg,jpeg,png|max:4096',
             'recommendation_letters' => 'nullable|array',
-            'recommendation_letters.*' => 'file|mimes:jpg,jpeg,png,pdf|max:5120',
-            'physical_exam' => 'nullable|file|mimes:jpg,jpeg,png,pdf|max:5120',
-            'intro_video_file' => 'nullable|file|mimes:mp4,mov,avi,webm|max:25600', // 25MB max
+            'recommendation_letters.*' => 'file|mimes:jpg,jpeg,png,pdf|max:4096',
+            'physical_exam' => 'nullable|file|mimes:jpg,jpeg,png,pdf|max:4096',
             'terms_accepted' => 'required|accepted',
         ]);
 
@@ -111,43 +155,51 @@ class ScholarshipController extends Controller
             $data['study_plan_file'],
             $data['passport_photo'],
             $data['recommendation_letters'],
-            $data['physical_exam'],
-            $data['intro_video_file']
+            $data['physical_exam']
         );
 
-        // Store Uploaded Files
-        if ($request->hasFile('passport_data_page')) {
-            $data['passport_data_page_path'] = $request->file('passport_data_page')->store('scholarships/passports', 'public');
-        }
-        if ($request->hasFile('nin_slip')) {
-            $data['nin_slip_path'] = $request->file('nin_slip')->store('scholarships/nin_slips', 'public');
-        }
-        if ($request->hasFile('academic_certificate')) {
-            $data['academic_certificate_path'] = $request->file('academic_certificate')->store('scholarships/certificates', 'public');
-        }
-        if ($request->hasFile('academic_transcript')) {
-            $data['academic_transcript_path'] = $request->file('academic_transcript')->store('scholarships/transcripts', 'public');
-        }
-        if ($request->hasFile('cv')) {
-            $data['cv_path'] = $request->file('cv')->store('scholarships/cv', 'public');
-        }
-        if ($request->hasFile('study_plan_file')) {
-            $data['study_plan_path'] = $request->file('study_plan_file')->store('scholarships/study_plans', 'public');
-        }
-        if ($request->hasFile('passport_photo')) {
-            $data['passport_photo_path'] = $request->file('passport_photo')->store('scholarships/photos', 'public');
-        }
-        if ($request->hasFile('physical_exam')) {
-            $data['physical_exam_path'] = $request->file('physical_exam')->store('scholarships/medical', 'public');
-        }
-        if ($request->hasFile('intro_video_file')) {
-            $data['intro_video_path'] = $request->file('intro_video_file')->store('scholarships/videos', 'public');
+        // Store or move uploaded files (supports direct form upload and temporary upload tokens)
+        $fileFields = [
+            'passport_data_page'   => ['folder' => 'scholarships/passports', 'column' => 'passport_data_page_path'],
+            'nin_slip'             => ['folder' => 'scholarships/nin_slips', 'column' => 'nin_slip_path'],
+            'academic_certificate' => ['folder' => 'scholarships/certificates', 'column' => 'academic_certificate_path'],
+            'academic_transcript'  => ['folder' => 'scholarships/transcripts', 'column' => 'academic_transcript_path'],
+            'cv'                   => ['folder' => 'scholarships/cv', 'column' => 'cv_path'],
+            'study_plan_file'      => ['folder' => 'scholarships/study_plans', 'column' => 'study_plan_path'],
+            'passport_photo'       => ['folder' => 'scholarships/photos', 'column' => 'passport_photo_path'],
+            'physical_exam'        => ['folder' => 'scholarships/medical', 'column' => 'physical_exam_path'],
+        ];
+
+        foreach ($fileFields as $field => $config) {
+            $tempInput = $request->input("temp_{$field}");
+
+            if ($request->hasFile($field)) {
+                $data[$config['column']] = $request->file($field)->store($config['folder'], 'public');
+            } elseif ($tempInput && Str::startsWith($tempInput, 'scholarships/temp/') && Storage::disk('public')->exists($tempInput)) {
+                $newPath = $config['folder'] . '/' . basename($tempInput);
+                Storage::disk('public')->move($tempInput, $newPath);
+                $data[$config['column']] = $newPath;
+            }
         }
 
+        // Recommendation letters
         $recPaths = [];
         if ($request->hasFile('recommendation_letters')) {
             foreach ($request->file('recommendation_letters') as $recFile) {
                 $recPaths[] = $recFile->store('scholarships/recommendations', 'public');
+            }
+        }
+        $tempRecs = $request->input('temp_recommendation_letters');
+        if ($tempRecs) {
+            $tempRecList = is_array($tempRecs) ? $tempRecs : json_decode($tempRecs, true);
+            if (is_array($tempRecList)) {
+                foreach ($tempRecList as $tPath) {
+                    if (is_string($tPath) && Str::startsWith($tPath, 'scholarships/temp/') && Storage::disk('public')->exists($tPath)) {
+                        $newPath = 'scholarships/recommendations/' . basename($tPath);
+                        Storage::disk('public')->move($tPath, $newPath);
+                        $recPaths[] = $newPath;
+                    }
+                }
             }
         }
         $data['recommendation_letters_paths'] = $recPaths;
@@ -262,29 +314,6 @@ class ScholarshipController extends Controller
         $metadata = $transaction->metadata ?? [];
         $zainboxCode = config('services.zainpay.scholarship_zainbox_code') ?: config('services.zainpay.zainbox_code');
         $inlineKey = config('services.zainpay.inline_key');
-
-        // Optional: Attempt to generate DVA for bank transfer if not already created
-        if (!isset($metadata['virtual_account_number']) && $zainboxCode) {
-            $amountInKobo = (int) ($transaction->amount * 100);
-            $dvaPayload = [
-                'bankType' => 'gtBank',
-                'email' => $application->email,
-                'amount' => (string) $amountInKobo,
-                'zainboxCode' => $zainboxCode,
-                'txnRef' => $transaction->reference,
-                'duration' => 60,
-                'accountName' => 'Elbildad ' . substr($application->application_no, -8),
-                'callBackUrl' => route('webhooks.zainpay'),
-            ];
-
-            $response = $zainpay->createDynamicVirtualAccount($dvaPayload);
-            if ($response['success'] && isset($response['data']['data']['accountNumber'])) {
-                $metadata['virtual_account_number'] = $response['data']['data']['accountNumber'];
-                $metadata['bank_name'] = $response['data']['data']['bankName'] ?? $response['data']['data']['bank'] ?? 'Guaranty Trust Bank';
-                $transaction->metadata = $metadata;
-                $transaction->save();
-            }
-        }
 
         return view('scholarship.checkout', compact(
             'application',

@@ -123,6 +123,17 @@
                 </div>
             </div>
 
+            <!-- Draft Restored Banner -->
+            <div id="draftRestoredBanner" class="hidden mb-6 p-4 rounded-2xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-900/60 text-xs sm:text-sm text-amber-800 dark:text-amber-200 flex items-center justify-between gap-3">
+                <div class="flex items-center gap-2">
+                    <svg class="w-5 h-5 text-amber-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                    <span><strong>Draft Restored:</strong> We restored your previously entered application fields and documents.</span>
+                </div>
+                <button type="button" onclick="clearFormDraft()" class="text-xs font-bold text-amber-900 dark:text-amber-100 underline hover:no-underline shrink-0">
+                    Start Fresh
+                </button>
+            </div>
+
             <!-- Form -->
             <form action="{{ route('scholarship.store') }}" method="POST" enctype="multipart/form-data" id="scholarshipForm">
                 @csrf
@@ -152,8 +163,8 @@
                         </div>
 
                         <div>
-                            <label class="form-label">WhatsApp Number</label>
-                            <input type="tel" name="whatsapp" value="{{ old('whatsapp') }}" class="form-input" placeholder="+234 801 234 5678">
+                            <label class="form-label">WhatsApp Number <span class="text-red-500">*</span></label>
+                            <input type="tel" name="whatsapp" id="whatsappInput" value="{{ old('whatsapp') }}" required class="form-input" placeholder="+234 801 234 5678">
                         </div>
 
                         <div>
@@ -334,63 +345,111 @@
                 <!-- ================= STEP 3: Document Uploads ================= -->
                 <div class="step-content space-y-6 hidden" id="step3">
                     <div class="pb-3 border-b border-slate-100 dark:border-gray-800">
-                        <h2 class="text-lg font-bold text-slate-900 dark:text-white">Step 3: Document Uploads (9 Requirements)</h2>
-                        <p class="text-xs text-slate-500">Accepted formats: PDF, JPG, PNG (Max 5MB each). Documents marked with <span class="text-red-500">*</span> are mandatory for initial screening.</p>
+                        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-1">
+                            <div>
+                                <h2 class="text-lg font-bold text-slate-900 dark:text-white">Step 3: Document Uploads (9 Requirements)</h2>
+                                <p class="text-xs text-slate-500">Accepted formats: PDF, JPG, PNG (Max 4MB each). Documents marked with <span class="text-red-500">*</span> are required for initial screening.</p>
+                            </div>
+                            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800 text-[11px] font-bold text-emerald-700 dark:text-emerald-300 self-start sm:self-auto">
+                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+                                Camera Auto-Compression Active
+                            </span>
+                        </div>
                     </div>
 
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
                         <!-- 1. International Passport or NIN Upload -->
                         <div id="passportUploadBox">
-                            <label class="form-label">1. International Passport Data Page <span class="text-red-500">*</span></label>
-                            <input type="file" name="passport_data_page" id="passportFile" required accept=".pdf,.jpg,.jpeg,.png" class="form-input text-xs">
+                            <div class="flex items-center justify-between mb-1">
+                                <label class="form-label mb-0">1. International Passport Data Page <span class="text-red-500">*</span></label>
+                                <span class="text-[10px] text-slate-400 font-medium">Max 4MB</span>
+                            </div>
+                            <input type="file" name="passport_data_page" id="passportFile" required accept=".pdf,.jpg,.jpeg,.png" class="form-input text-xs" onchange="handleFileSelection(this, 'passport_data_page')">
+                            <input type="hidden" name="temp_passport_data_page" id="temp_passport_data_page">
+                            <div id="upload_status_passport_data_page" class="text-[11px] mt-1 font-semibold"></div>
                             <span class="text-[11px] text-slate-400 mt-1 block">Clear colour scan of the photo data page</span>
                         </div>
 
                         <div id="ninUploadBox" class="hidden">
-                            <label class="form-label">1. National Identity Slip (NIN Slip / NIMC Card) <span class="text-red-500">*</span></label>
-                            <input type="file" name="nin_slip" id="ninFile" accept=".pdf,.jpg,.jpeg,.png" class="form-input text-xs">
+                            <div class="flex items-center justify-between mb-1">
+                                <label class="form-label mb-0">1. National Identity Slip (NIN Slip / NIMC Card) <span class="text-red-500">*</span></label>
+                                <span class="text-[10px] text-slate-400 font-medium">Max 4MB</span>
+                            </div>
+                            <input type="file" name="nin_slip" id="ninFile" accept=".pdf,.jpg,.jpeg,.png" class="form-input text-xs" onchange="handleFileSelection(this, 'nin_slip')">
+                            <input type="hidden" name="temp_nin_slip" id="temp_nin_slip">
+                            <div id="upload_status_nin_slip" class="text-[11px] mt-1 font-semibold"></div>
                             <span class="text-[11px] text-blue-600 dark:text-blue-400 mt-1 block">Clear scan or photo of your NIN slip or National ID card while passport is in progress</span>
                         </div>
 
                         <!-- 2. Academic Certificate -->
                         <div>
-                            <label class="form-label">2. Academic Certificate <span class="text-red-500">*</span></label>
-                            <input type="file" name="academic_certificate" id="certFile" required accept=".pdf,.jpg,.jpeg,.png" class="form-input text-xs">
+                            <div class="flex items-center justify-between mb-1">
+                                <label class="form-label mb-0">2. Academic Certificate <span class="text-red-500">*</span></label>
+                                <span class="text-[10px] text-slate-400 font-medium">Max 4MB</span>
+                            </div>
+                            <input type="file" name="academic_certificate" id="certFile" required accept=".pdf,.jpg,.jpeg,.png" class="form-input text-xs" onchange="handleFileSelection(this, 'academic_certificate')">
+                            <input type="hidden" name="temp_academic_certificate" id="temp_academic_certificate">
+                            <div id="upload_status_academic_certificate" class="text-[11px] mt-1 font-semibold"></div>
                             <span class="text-[11px] text-slate-400 mt-1 block">Secondary school (WAEC/NECO) or Bachelor's degree</span>
                         </div>
 
                         <!-- 3. Academic Transcript -->
                         <div>
-                            <label class="form-label">3. Academic Transcript <span class="text-red-500">*</span></label>
-                            <input type="file" name="academic_transcript" id="transcriptFile" required accept=".pdf,.jpg,.jpeg,.png" class="form-input text-xs">
+                            <div class="flex items-center justify-between mb-1">
+                                <label class="form-label mb-0">3. Academic Transcript <span class="text-red-500">*</span></label>
+                                <span class="text-[10px] text-slate-400 font-medium">Max 4MB</span>
+                            </div>
+                            <input type="file" name="academic_transcript" id="transcriptFile" required accept=".pdf,.jpg,.jpeg,.png" class="form-input text-xs" onchange="handleFileSelection(this, 'academic_transcript')">
+                            <input type="hidden" name="temp_academic_transcript" id="temp_academic_transcript">
+                            <div id="upload_status_academic_transcript" class="text-[11px] mt-1 font-semibold"></div>
                             <span class="text-[11px] text-slate-400 mt-1 block">Official statement of results or transcripts</span>
                         </div>
 
                         <!-- 4. Updated CV -->
                         <div>
-                            <label class="form-label">4. Updated CV / Resume <span class="text-red-500">*</span></label>
-                            <input type="file" name="cv" id="cvFile" required accept=".pdf,.doc,.docx" class="form-input text-xs">
+                            <div class="flex items-center justify-between mb-1">
+                                <label class="form-label mb-0">4. Updated CV / Resume <span class="text-red-500">*</span></label>
+                                <span class="text-[10px] text-slate-400 font-medium">Max 4MB</span>
+                            </div>
+                            <input type="file" name="cv" id="cvFile" required accept=".pdf,.doc,.docx" class="form-input text-xs" onchange="handleFileSelection(this, 'cv')">
+                            <input type="hidden" name="temp_cv" id="temp_cv">
+                            <div id="upload_status_cv" class="text-[11px] mt-1 font-semibold"></div>
                             <span class="text-[11px] text-slate-400 mt-1 block">Your current academic &amp; personal CV</span>
                         </div>
 
                         <!-- 5. Passport Photo -->
                         <div>
-                            <label class="form-label">5. Passport Photograph <span class="text-red-500">*</span></label>
-                            <input type="file" name="passport_photo" id="photoFile" required accept=".jpg,.jpeg,.png" class="form-input text-xs">
+                            <div class="flex items-center justify-between mb-1">
+                                <label class="form-label mb-0">5. Passport Photograph <span class="text-red-500">*</span></label>
+                                <span class="text-[10px] text-slate-400 font-medium">Max 4MB</span>
+                            </div>
+                            <input type="file" name="passport_photo" id="photoFile" required accept=".jpg,.jpeg,.png" class="form-input text-xs" onchange="handleFileSelection(this, 'passport_photo')">
+                            <input type="hidden" name="temp_passport_photo" id="temp_passport_photo">
+                            <div id="upload_status_passport_photo" class="text-[11px] mt-1 font-semibold"></div>
                             <span class="text-[11px] text-slate-400 mt-1 block">White background, colour photograph</span>
                         </div>
 
                         <!-- 6. Study Plan File -->
                         <div>
-                            <label class="form-label">6. Study Plan / Personal Statement File</label>
-                            <input type="file" name="study_plan_file" accept=".pdf,.doc,.docx" class="form-input text-xs">
+                            <div class="flex items-center justify-between mb-1">
+                                <label class="form-label mb-0">6. Study Plan / Personal Statement File</label>
+                                <span class="text-[10px] text-slate-400 font-medium">Max 4MB</span>
+                            </div>
+                            <input type="file" name="study_plan_file" id="studyPlanFile" accept=".pdf,.doc,.docx" class="form-input text-xs" onchange="handleFileSelection(this, 'study_plan_file')">
+                            <input type="hidden" name="temp_study_plan_file" id="temp_study_plan_file">
+                            <div id="upload_status_study_plan_file" class="text-[11px] mt-1 font-semibold"></div>
                             <span class="text-[11px] text-slate-400 mt-1 block">Upload your Study Plan or Personal Statement (PDF or Word document)</span>
                         </div>
 
                         <!-- 7. Recommendation Letters -->
                         <div>
-                            <label class="form-label">7. Recommendation Letters (For Master's/PhD)</label>
-                            <input type="file" name="recommendation_letters[]" multiple accept=".pdf,.jpg,.jpeg,.png" class="form-input text-xs">
+                            <div class="flex items-center justify-between mb-1">
+                                <label class="form-label mb-0">7. Recommendation Letters (For Master's/PhD)</label>
+                                <span class="text-[10px] text-slate-400 font-medium">Max 4MB per letter</span>
+                            </div>
+                            <input type="file" name="recommendation_letters[]" id="recLettersFile" multiple accept=".pdf,.jpg,.jpeg,.png" class="form-input text-xs" onchange="handleMultipleFilesSelection(this, 'recommendation_letters')">
+                            <input type="hidden" name="temp_recommendation_letters" id="temp_recommendation_letters">
+                            <div id="upload_status_recommendation_letters" class="text-[11px] mt-1 font-semibold"></div>
                             <span class="text-[11px] text-slate-400 mt-1 block">Up to 2 recommendation letters from lecturers</span>
                         </div>
 
@@ -411,7 +470,9 @@
                                 </a>
                             </div>
                             <div>
-                                <input type="file" name="physical_exam" accept=".pdf,.jpg,.jpeg,.png" class="form-input text-xs">
+                                <input type="file" name="physical_exam" id="physicalExamFile" accept=".pdf,.jpg,.jpeg,.png" class="form-input text-xs" onchange="handleFileSelection(this, 'physical_exam')">
+                                <input type="hidden" name="temp_physical_exam" id="temp_physical_exam">
+                                <div id="upload_status_physical_exam" class="text-[11px] mt-1 font-semibold"></div>
                                 <span class="text-[11px] text-slate-400 mt-1 block">Download the form above, have it completed, signed, and stamped by a licensed hospital/physician, then upload the stamped scan here.</span>
                             </div>
                         </div>
@@ -566,6 +627,311 @@
         }
     }
 
+    const MAX_FILE_SIZE_BYTES = 4 * 1024 * 1024; // 4MB maximum
+    const MAX_IMAGE_DIMENSION = 1600; // max dimension for camera photos
+    const JPEG_QUALITY = 0.82;
+    const DRAFT_KEY = 'scholarship_apply_form_draft_v2';
+    let saveDraftTimer = null;
+
+    /**
+     * Client-side Canvas Image Compression
+     * Downscales phone camera photos (often 10MB-25MB) to <600KB while preserving text sharpness.
+     */
+    function compressImage(file) {
+        return new Promise((resolve) => {
+            if (!file.type || !file.type.startsWith('image/') || file.type === 'image/svg+xml') {
+                resolve(file);
+                return;
+            }
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const img = new Image();
+                img.onload = function() {
+                    let width = img.width;
+                    let height = img.height;
+
+                    if (width > MAX_IMAGE_DIMENSION || height > MAX_IMAGE_DIMENSION) {
+                        if (width > height) {
+                            height = Math.round((height * MAX_IMAGE_DIMENSION) / width);
+                            width = MAX_IMAGE_DIMENSION;
+                        } else {
+                            width = Math.round((width * MAX_IMAGE_DIMENSION) / height);
+                            height = MAX_IMAGE_DIMENSION;
+                        }
+                    }
+
+                    const canvas = document.createElement('canvas');
+                    canvas.width = width;
+                    canvas.height = height;
+                    const ctx = canvas.getContext('2d');
+                    ctx.drawImage(img, 0, 0, width, height);
+
+                    canvas.toBlob((blob) => {
+                        if (!blob) {
+                            resolve(file);
+                            return;
+                        }
+                        const cleanName = (file.name || 'photo').replace(/\.[^/.]+$/, "") + ".jpg";
+                        const compressedFile = new File([blob], cleanName, {
+                            type: 'image/jpeg',
+                            lastModified: Date.now()
+                        });
+                        resolve(compressedFile);
+                    }, 'image/jpeg', JPEG_QUALITY);
+                };
+                img.onerror = () => resolve(file);
+                img.src = e.target.result;
+            };
+            reader.onerror = () => resolve(file);
+            reader.readAsDataURL(file);
+        });
+    }
+
+    /**
+     * Background Temporary Upload Handler with client compression & 4MB limit check
+     */
+    async function handleFileSelection(inputEl, fieldName) {
+        const statusEl = document.getElementById('upload_status_' + fieldName);
+        const tempInput = document.getElementById('temp_' + fieldName);
+        if (!inputEl.files || !inputEl.files[0]) return;
+
+        let file = inputEl.files[0];
+
+        // Non-image check (PDF/Doc)
+        if (!file.type.startsWith('image/') && file.size > MAX_FILE_SIZE_BYTES) {
+            alert(`The file "${file.name}" is ${(file.size / (1024 * 1024)).toFixed(1)}MB, which exceeds the 4MB limit. Please upload a smaller document.`);
+            inputEl.value = '';
+            if (statusEl) statusEl.innerHTML = `<span class="text-red-500">❌ Exceeds 4MB limit (${(file.size / (1024 * 1024)).toFixed(1)}MB). Please select a file under 4MB.</span>`;
+            return;
+        }
+
+        if (statusEl) {
+            statusEl.innerHTML = `<span class="text-blue-600 dark:text-blue-400 flex items-center gap-1.5"><svg class="animate-spin h-3.5 w-3.5" viewBox="0 0 24 24" fill="none"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg> Optimizing &amp; uploading document...</span>`;
+        }
+
+        try {
+            // Compress image if camera photo
+            if (file.type.startsWith('image/')) {
+                file = await compressImage(file);
+                try {
+                    const dt = new DataTransfer();
+                    dt.items.add(file);
+                    inputEl.files = dt.files;
+                } catch (err) {
+                    console.warn("DataTransfer update omitted", err);
+                }
+            }
+
+            if (file.size > MAX_FILE_SIZE_BYTES) {
+                alert(`The optimized file is ${(file.size / (1024 * 1024)).toFixed(1)}MB, which exceeds 4MB.`);
+                inputEl.value = '';
+                if (statusEl) statusEl.innerHTML = `<span class="text-red-500">❌ Exceeds 4MB limit.</span>`;
+                return;
+            }
+
+            // Upload asynchronously to temp storage
+            const formData = new FormData();
+            formData.append('file', file);
+            formData.append('field_name', fieldName);
+            formData.append('_token', '{{ csrf_token() }}');
+
+            const response = await fetch("{{ route('scholarship.temp-upload') }}", {
+                method: 'POST',
+                headers: {
+                    'Accept': 'application/json',
+                    'X-Requested-With': 'XMLHttpRequest'
+                },
+                body: formData
+            });
+
+            const data = await response.json();
+            if (response.ok && data.success) {
+                if (tempInput) tempInput.value = data.temp_key;
+                inputEl.removeAttribute('required'); // Temp upload is saved on server, file input no longer strictly required
+                if (statusEl) {
+                    statusEl.innerHTML = `<span class="text-emerald-600 dark:text-emerald-400 font-bold flex items-center gap-1">✓ Uploaded &amp; Saved (${data.size_formatted})</span>`;
+                }
+                saveFormDraft();
+            } else {
+                console.warn("Temp upload error", data);
+                if (statusEl) statusEl.innerHTML = `<span class="text-amber-600 font-medium">⚠️ Temporary upload failed. File will upload upon form submission.</span>`;
+            }
+        } catch (error) {
+            console.warn("Upload error", error);
+            if (statusEl) statusEl.innerHTML = `<span class="text-amber-600 font-medium">⚠️ Offline. File will upload upon form submission.</span>`;
+        }
+    }
+
+    /**
+     * Multiple files background uploader for recommendation letters
+     */
+    async function handleMultipleFilesSelection(inputEl, fieldName) {
+        const statusEl = document.getElementById('upload_status_' + fieldName);
+        const tempInput = document.getElementById('temp_' + fieldName);
+        if (!inputEl.files || inputEl.files.length === 0) return;
+
+        let files = Array.from(inputEl.files);
+        let uploadedKeys = [];
+
+        if (statusEl) {
+            statusEl.innerHTML = `<span class="text-blue-600 dark:text-blue-400 flex items-center gap-1.5"><svg class="animate-spin h-3.5 w-3.5" viewBox="0 0 24 24" fill="none"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg> Optimizing &amp; uploading letters...</span>`;
+        }
+
+        for (let i = 0; i < files.length; i++) {
+            let file = files[i];
+            if (file.type.startsWith('image/')) {
+                file = await compressImage(file);
+            }
+            if (file.size > MAX_FILE_SIZE_BYTES) {
+                alert(`File #${i+1} (${file.name}) exceeds 4MB limit.`);
+                inputEl.value = '';
+                if (statusEl) statusEl.innerHTML = `<span class="text-red-500">❌ One of the letters exceeds 4MB.</span>`;
+                return;
+            }
+
+            const formData = new FormData();
+            formData.append('file', file);
+            formData.append('field_name', fieldName);
+            formData.append('_token', '{{ csrf_token() }}');
+
+            try {
+                const res = await fetch("{{ route('scholarship.temp-upload') }}", {
+                    method: 'POST',
+                    headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+                    body: formData
+                });
+                const data = await res.json();
+                if (data.success) {
+                    uploadedKeys.push(data.temp_key);
+                }
+            } catch (err) {
+                console.warn("Failed uploading letter", err);
+            }
+        }
+
+        if (uploadedKeys.length > 0) {
+            if (tempInput) tempInput.value = JSON.stringify(uploadedKeys);
+            if (statusEl) {
+                statusEl.innerHTML = `<span class="text-emerald-600 dark:text-emerald-400 font-bold flex items-center gap-1">✓ ${uploadedKeys.length} letter(s) uploaded &amp; saved</span>`;
+            }
+            saveFormDraft();
+        }
+    }
+
+    /**
+     * LocalStorage Auto-Save & Draft Recovery
+     */
+    function saveFormDraft() {
+        const form = document.getElementById('scholarshipForm');
+        if (!form) return;
+
+        const draft = {};
+        const fields = [
+            'full_name', 'email', 'phone', 'whatsapp', 'dob', 'gender', 'nationality', 'residential_address',
+            'passport_status', 'passport_number', 'passport_expiry_date', 'nin_number',
+            'academic_level', 'desired_field_of_study', 'preferred_language', 'previous_institution',
+            'previous_course', 'graduation_year', 'gpa_or_grade', 'scholarship_category_interest',
+            'preferred_cities', 'academic_publication_link', 'intro_video_url',
+            'temp_passport_data_page', 'temp_nin_slip', 'temp_academic_certificate',
+            'temp_academic_transcript', 'temp_cv', 'temp_study_plan_file',
+            'temp_passport_photo', 'temp_physical_exam', 'temp_recommendation_letters'
+        ];
+
+        fields.forEach(f => {
+            const el = form.elements[f];
+            if (el) {
+                if (el.type === 'radio') {
+                    const checked = form.querySelector(`input[name="${f}"]:checked`);
+                    if (checked) draft[f] = checked.value;
+                } else if (el.type !== 'file') {
+                    draft[f] = el.value;
+                }
+            }
+        });
+
+        try {
+            localStorage.setItem(DRAFT_KEY, JSON.stringify(draft));
+        } catch (e) {
+            console.warn('Could not save draft', e);
+        }
+    }
+
+    function debouncedSaveDraft() {
+        clearTimeout(saveDraftTimer);
+        saveDraftTimer = setTimeout(saveFormDraft, 300);
+    }
+
+    function restoreFormDraft() {
+        let raw = null;
+        try {
+            raw = localStorage.getItem(DRAFT_KEY);
+        } catch (e) {
+            return;
+        }
+        if (!raw) return;
+
+        try {
+            const draft = JSON.parse(raw);
+            const form = document.getElementById('scholarshipForm');
+            if (!form) return;
+
+            let hasRestoredAny = false;
+
+            Object.keys(draft).forEach(f => {
+                const val = draft[f];
+                if (!val) return;
+
+                const el = form.elements[f];
+                if (el) {
+                    if (el.type === 'radio') {
+                        const radio = form.querySelector(`input[name="${f}"][value="${val}"]`);
+                        if (radio) {
+                            radio.checked = true;
+                            hasRestoredAny = true;
+                        }
+                    } else if (el.type !== 'file') {
+                        if (!el.value || el.name.startsWith('temp_')) {
+                            el.value = val;
+                            hasRestoredAny = true;
+                        }
+                    }
+                }
+
+                // If temp token was restored, update visual indicator
+                if (f.startsWith('temp_') && val) {
+                    const fieldName = f.replace('temp_', '');
+                    const statusEl = document.getElementById('upload_status_' + fieldName);
+                    const fileInput = form.elements[fieldName];
+                    if (fileInput) fileInput.removeAttribute('required');
+                    if (statusEl) {
+                        statusEl.innerHTML = `<span class="text-emerald-600 dark:text-emerald-400 font-bold flex items-center gap-1">✓ Document saved on server</span>`;
+                    }
+                }
+            });
+
+            if (hasRestoredAny) {
+                const banner = document.getElementById('draftRestoredBanner');
+                if (banner) banner.classList.remove('hidden');
+            }
+
+            const checkedStatus = form.querySelector('input[name="passport_status"]:checked');
+            if (checkedStatus) togglePassportNIN(checkedStatus.value);
+            const academicLevel = document.getElementById('academicLevel');
+            if (academicLevel && academicLevel.value) toggleAcademicNotes(academicLevel.value);
+
+        } catch (e) {
+            console.warn('Error restoring draft', e);
+        }
+    }
+
+    function clearFormDraft() {
+        try {
+            localStorage.removeItem(DRAFT_KEY);
+            window.location.reload();
+        } catch (e) {}
+    }
+
     function togglePassportNIN(val) {
         const passportFields = document.getElementById('passportFields');
         const ninFields = document.getElementById('ninFields');
@@ -622,17 +988,22 @@
             const name = document.getElementById('fullNameInput');
             const email = document.getElementById('emailInput');
             const phone = document.getElementById('phoneInput');
+            const whatsapp = document.getElementById('whatsappInput');
 
-            if (!name.checkValidity()) {
+            if (name && !name.checkValidity()) {
                 name.reportValidity();
                 return;
             }
-            if (!email.checkValidity()) {
+            if (email && !email.checkValidity()) {
                 email.reportValidity();
                 return;
             }
-            if (!phone.checkValidity()) {
+            if (phone && !phone.checkValidity()) {
                 phone.reportValidity();
+                return;
+            }
+            if (whatsapp && !whatsapp.checkValidity()) {
+                whatsapp.reportValidity();
                 return;
             }
 
@@ -651,11 +1022,11 @@
             const level = document.getElementById('academicLevel');
             const major = document.getElementById('desiredMajorInput');
 
-            if (!level.checkValidity()) {
+            if (level && !level.checkValidity()) {
                 level.reportValidity();
                 return;
             }
-            if (!major.checkValidity()) {
+            if (major && !major.checkValidity()) {
                 major.reportValidity();
                 return;
             }
@@ -664,15 +1035,22 @@
         // Validation for step 3
         if (currentStep === 3) {
             const currentStatus = document.querySelector('input[name="passport_status"]:checked')?.value || 'available';
+            const tempPassport = document.getElementById('temp_passport_data_page')?.value;
+            const tempNin = document.getElementById('temp_nin_slip')?.value;
+            const tempCert = document.getElementById('temp_academic_certificate')?.value;
+            const tempTranscript = document.getElementById('temp_academic_transcript')?.value;
+            const tempCv = document.getElementById('temp_cv')?.value;
+            const tempPhoto = document.getElementById('temp_passport_photo')?.value;
+
             if (currentStatus === 'in_progress_or_unavailable') {
                 const ninFile = document.getElementById('ninFile');
-                if (ninFile && !ninFile.checkValidity()) {
+                if (!tempNin && ninFile && !ninFile.checkValidity()) {
                     ninFile.reportValidity();
                     return;
                 }
             } else {
                 const passport = document.getElementById('passportFile');
-                if (passport && !passport.checkValidity()) {
+                if (!tempPassport && passport && !passport.checkValidity()) {
                     passport.reportValidity();
                     return;
                 }
@@ -683,19 +1061,19 @@
             const cv = document.getElementById('cvFile');
             const photo = document.getElementById('photoFile');
 
-            if (cert && !cert.checkValidity()) {
+            if (!tempCert && cert && !cert.checkValidity()) {
                 cert.reportValidity();
                 return;
             }
-            if (transcript && !transcript.checkValidity()) {
+            if (!tempTranscript && transcript && !transcript.checkValidity()) {
                 transcript.reportValidity();
                 return;
             }
-            if (cv && !cv.checkValidity()) {
+            if (!tempCv && cv && !cv.checkValidity()) {
                 cv.reportValidity();
                 return;
             }
-            if (photo && !photo.checkValidity()) {
+            if (!tempPhoto && photo && !photo.checkValidity()) {
                 photo.reportValidity();
                 return;
             }
@@ -732,6 +1110,14 @@
     }
 
     document.addEventListener('DOMContentLoaded', function() {
+        restoreFormDraft();
+
+        const form = document.getElementById('scholarshipForm');
+        if (form) {
+            form.addEventListener('input', debouncedSaveDraft);
+            form.addEventListener('change', debouncedSaveDraft);
+        }
+
         const checkedPassportStatus = document.querySelector('input[name="passport_status"]:checked');
         if (checkedPassportStatus) {
             togglePassportNIN(checkedPassportStatus.value);
@@ -750,11 +1136,26 @@
             return;
         }
 
+        // Before submitting, remove required from any file inputs that have already been uploaded to temp storage
+        const tempFields = ['passport_data_page', 'nin_slip', 'academic_certificate', 'academic_transcript', 'cv', 'passport_photo'];
+        tempFields.forEach(f => {
+            const tempVal = document.getElementById('temp_' + f)?.value;
+            if (tempVal) {
+                const fileInput = document.getElementById(f === 'passport_data_page' ? 'passportFile' : (f === 'nin_slip' ? 'ninFile' : (f === 'academic_certificate' ? 'certFile' : (f === 'academic_transcript' ? 'transcriptFile' : (f === 'cv' ? 'cvFile' : 'photoFile')))));
+                if (fileInput) fileInput.removeAttribute('required');
+            }
+        });
+
+        // Clear local draft upon submission
+        try {
+            localStorage.removeItem(DRAFT_KEY);
+        } catch (err) {}
+
         const btn = document.getElementById('submitBtn');
         const text = document.getElementById('btnText');
         const spinner = document.getElementById('btnSpinner');
         btn.disabled = true;
-        text.innerText = 'Submitting Application & Uploading Files...';
+        text.innerText = 'Submitting Application & Finalizing Documents...';
         spinner.classList.remove('hidden');
     });
 </script>

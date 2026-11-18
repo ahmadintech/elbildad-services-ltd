@@ -96,20 +96,8 @@
                     </div>
                 @endif
 
-                <!-- Payment Method Toggle -->
-                <div class="flex rounded-xl bg-slate-100 dark:bg-gray-800 p-1 mb-8">
-                    <button type="button" id="tabCardBtn" onclick="switchTab('card')" class="tab-btn active flex-1 py-3 px-4 rounded-lg font-bold text-sm flex items-center justify-center gap-2 transition">
-                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"/></svg>
-                        Pay with Card (Instant)
-                    </button>
-                    <button type="button" id="tabBankBtn" onclick="switchTab('bank')" class="tab-btn flex-1 py-3 px-4 rounded-lg font-bold text-sm flex items-center justify-center gap-2 transition">
-                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 14v3m4-3v3m4-3v3M3 21h18M3 10h18M3 7l9-4 9 4M4 10h16v11H4V10z"/></svg>
-                        Pay with Bank Transfer
-                    </button>
-                </div>
-
-                <!-- 1. Card Payment Tab (Zainpay Inline Card Modal) -->
-                <div id="tabCardContent" class="space-y-6">
+                <!-- Card Payment Section (Card Payment Only) -->
+                <div class="space-y-6">
                     <div class="bg-gradient-to-br from-blue-50 to-indigo-50 dark:from-gray-800/60 dark:to-gray-800/30 border border-blue-100 dark:border-gray-700 rounded-2xl p-6 sm:p-8 text-center">
                         <div class="w-16 h-16 rounded-2xl bg-blue-600 text-white flex items-center justify-center mx-auto mb-4 shadow-lg shadow-blue-500/20">
                             <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"/></svg>
@@ -130,57 +118,6 @@
                             <span>✔ Powered by Zainpay</span>
                         </div>
                     </div>
-                </div>
-
-                <!-- 2. Bank Transfer Tab (Zainpay Dynamic Virtual Account) -->
-                <div id="tabBankContent" class="space-y-6 hidden">
-                    @php
-                        $metadata = $transaction->metadata ?? [];
-                        $accountNo = $metadata['virtual_account_number'] ?? null;
-                        $bankName = $metadata['bank_name'] ?? 'Guaranty Trust Bank';
-                    @endphp
-
-                    @if($accountNo)
-                    <div class="bg-gradient-to-br from-indigo-50 to-blue-50 dark:from-gray-800/60 dark:to-gray-800/30 border border-indigo-100 dark:border-gray-700 rounded-2xl p-6 sm:p-8 text-center relative overflow-hidden">
-                        <p class="text-sm text-slate-600 dark:text-slate-400 font-medium mb-1">Please transfer exactly</p>
-                        <h2 class="text-3xl sm:text-4xl font-extrabold text-blue-700 dark:text-blue-400 mb-6">&#8358;{{ number_format($transaction->amount, 2) }}</h2>
-
-                        <div class="bg-white dark:bg-darklight rounded-xl shadow-sm border border-slate-100 dark:border-gray-700 p-4 mb-4 max-w-md mx-auto">
-                            <p class="text-xs text-slate-500 uppercase tracking-wider font-semibold mb-1">Account Number</p>
-                            <div class="flex items-center justify-center space-x-3">
-                                <span class="text-2xl sm:text-3xl font-mono font-bold text-slate-800 dark:text-white tracking-widest select-all" id="accountNumber">{{ $accountNo }}</span>
-                                <button onclick="copyAccountNo()" type="button" class="p-2 text-blue-600 hover:bg-blue-50 dark:hover:bg-gray-800 rounded-lg transition" title="Copy Account Number">
-                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
-                                </button>
-                            </div>
-                        </div>
-
-                        <div class="bg-white dark:bg-darklight rounded-xl shadow-sm border border-slate-100 dark:border-gray-700 p-4 max-w-md mx-auto mb-4">
-                            <p class="text-xs text-slate-500 uppercase tracking-wider font-semibold mb-1">Bank Name</p>
-                            <span class="text-lg font-semibold text-slate-700 dark:text-slate-200">{{ $bankName }}</span>
-                        </div>
-
-                        <div class="inline-flex items-center gap-2 text-amber-700 bg-amber-50 dark:bg-amber-950/40 border border-amber-200 dark:border-amber-900 py-1.5 px-3 rounded-lg text-xs font-semibold">
-                            <svg class="w-4 h-4 animate-pulse" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-                            This virtual account is valid for 60 minutes
-                        </div>
-                    </div>
-
-                    <form action="{{ route('scholarship.verify-dva', $application->tracking_token) }}" method="POST">
-                        @csrf
-                        <button type="submit" class="w-full flex justify-center items-center py-4 px-6 rounded-xl font-bold text-white bg-blue-600 hover:bg-blue-700 transition">
-                            <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
-                            I Have Made The Transfer
-                        </button>
-                    </form>
-                    @else
-                    <div class="p-8 text-center bg-slate-50 dark:bg-gray-800 rounded-2xl">
-                        <p class="text-sm text-slate-600 dark:text-slate-400 mb-4">A virtual bank account is being generated. You can also pay instantly using your card above.</p>
-                        <button onclick="window.location.reload()" class="px-5 py-2.5 rounded-xl bg-slate-200 text-slate-700 font-semibold text-xs hover:bg-slate-300 transition">
-                            Refresh Account Generator
-                        </button>
-                    </div>
-                    @endif
                 </div>
 
                 <!-- Auto-Verify Status Panel -->
@@ -221,32 +158,6 @@
 </div>
 
 <script>
-    function switchTab(tab) {
-        const cardBtn = document.getElementById('tabCardBtn');
-        const bankBtn = document.getElementById('tabBankBtn');
-        const cardContent = document.getElementById('tabCardContent');
-        const bankContent = document.getElementById('tabBankContent');
-
-        if (tab === 'card') {
-            cardBtn.classList.add('active');
-            bankBtn.classList.remove('active');
-            cardContent.classList.remove('hidden');
-            bankContent.classList.add('hidden');
-        } else {
-            bankBtn.classList.add('active');
-            cardBtn.classList.remove('active');
-            bankContent.classList.remove('hidden');
-            cardContent.classList.add('hidden');
-        }
-    }
-
-    function copyAccountNo() {
-        const acc = document.getElementById('accountNumber').innerText;
-        navigator.clipboard.writeText(acc).then(() => {
-            alert('Account number copied to clipboard!');
-        });
-    }
-
     // Trigger Zainpay Card Modal Popup
     function triggerZainpayCardPayment() {
         const paymentConfig = {

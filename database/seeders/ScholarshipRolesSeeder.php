@@ -26,8 +26,18 @@ class ScholarshipRolesSeeder extends Seeder
                 'email_verified_at' => now(),
             ]
         );
-
         $agent->syncRoles([$role->name]);
+
+        // Configure Khalifa Yakubu as Scholarship Admin
+        $khalifa = User::firstOrCreate(
+            ['email' => 'Khalipayakubu@gmail.com'],
+            [
+                'name' => 'Khalifa Yakubu',
+                'password' => Hash::make('Elbildad@2026!'),
+                'email_verified_at' => now(),
+            ]
+        );
+        $khalifa->syncRoles(['admin', 'scholar_agent']);
     }
 }
 

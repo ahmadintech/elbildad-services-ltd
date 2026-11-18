@@ -487,4 +487,27 @@ ADD COLUMN `nin_number` VARCHAR(50) NULL AFTER `passport_expiry_date`,
 ADD COLUMN `nin_slip_path` VARCHAR(255) NULL AFTER `passport_data_page_path`,
 ADD COLUMN `academic_publication_link` VARCHAR(1000) NULL AFTER `gpa_or_grade`;
 
+-- ==============================================================================
+-- SECTION 21: Configure Scholarship Admin (Khalifa Yakubu)
+-- ==============================================================================
+INSERT IGNORE INTO `roles` (`id`, `name`, `guard_name`, `created_at`, `updated_at`) 
+VALUES (UUID(), 'scholar_agent', 'web', NOW(), NOW());
+
+INSERT INTO `users` (`id`, `name`, `email`, `password`, `email_verified_at`, `created_at`, `updated_at`)
+VALUES (
+    UUID(),
+    'Khalifa Yakubu',
+    'Khalipayakubu@gmail.com',
+    '$2y$12$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2.uheWG/igi', -- bcrypt('password')
+    NOW(),
+    NOW(),
+    NOW()
+)
+ON DUPLICATE KEY UPDATE `name` = 'Khalifa Yakubu';
+
+INSERT IGNORE INTO `model_has_roles` (`role_id`, `model_type`, `model_id`)
+SELECT r.`id`, 'App\\Models\\User', u.`id`
+FROM `roles` r, `users` u
+WHERE r.`name` IN ('admin', 'scholar_agent') AND u.`email` = 'Khalipayakubu@gmail.com';
+
 SET FOREIGN_KEY_CHECKS = 1;
