@@ -47,6 +47,7 @@ class ScholarshipApplication extends AbstractModel
         'passport_photo_path',
         'recommendation_letters_paths',
         'physical_exam_path',
+        'police_character_certificate_path',
         'intro_video_path',
         'intro_video_url',
         'stage',
@@ -93,9 +94,9 @@ class ScholarshipApplication extends AbstractModel
         ],
         2 => [
             'key' => 'initial_application_payment',
-            'title' => 'Initial Application Payment – $200',
-            'description' => 'Pay the non-refundable application and processing fee to initiate your application.',
-            'amount_usd' => 200,
+            'title' => 'Initial Application Payment – ₦100,000',
+            'description' => 'Pay the non-refundable application and processing fee of ₦100,000 to initiate your application.',
+            'amount_ngn' => 100000,
         ],
         3 => [
             'key' => 'document_screening',
@@ -151,6 +152,54 @@ class ScholarshipApplication extends AbstractModel
         ],
     ];
 
+    public const DOCUMENT_TYPES = [
+        'passport_data_page' => [
+            'label' => 'International Passport Data Page',
+            'folder' => 'scholarships/passports',
+            'column' => 'passport_data_page_path',
+        ],
+        'academic_certificate' => [
+            'label' => 'Academic Certificate',
+            'folder' => 'scholarships/certificates',
+            'column' => 'academic_certificate_path',
+        ],
+        'academic_transcript' => [
+            'label' => 'Academic Transcript',
+            'folder' => 'scholarships/transcripts',
+            'column' => 'academic_transcript_path',
+        ],
+        'cv' => [
+            'label' => 'Updated CV / Resume',
+            'folder' => 'scholarships/cv',
+            'column' => 'cv_path',
+        ],
+        'study_plan_file' => [
+            'label' => 'Study Plan / Personal Statement',
+            'folder' => 'scholarships/study_plans',
+            'column' => 'study_plan_path',
+        ],
+        'passport_photo' => [
+            'label' => 'Passport Photograph',
+            'folder' => 'scholarships/photos',
+            'column' => 'passport_photo_path',
+        ],
+        'recommendation_letters' => [
+            'label' => 'Recommendation Letters',
+            'folder' => 'scholarships/recommendations',
+            'column' => 'recommendation_letters_paths',
+        ],
+        'physical_exam' => [
+            'label' => 'Physical Examination Report',
+            'folder' => 'scholarships/medical',
+            'column' => 'physical_exam_path',
+        ],
+        'police_character_certificate' => [
+            'label' => 'Police Character Certificate',
+            'folder' => 'scholarships/police_certificates',
+            'column' => 'police_character_certificate_path',
+        ],
+    ];
+
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
@@ -164,6 +213,11 @@ class ScholarshipApplication extends AbstractModel
     public function transactions(): HasMany
     {
         return $this->hasMany(Transaction::class, 'scholarship_application_id');
+    }
+
+    public function documentRequests(): HasMany
+    {
+        return $this->hasMany(ScholarshipDocumentRequest::class, 'scholarship_application_id')->latest();
     }
 
     /**

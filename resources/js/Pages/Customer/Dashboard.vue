@@ -90,6 +90,73 @@
               </div>
             </div>
 
+            <!-- Agent Comment (Visible on Student Dashboard) -->
+            <div v-if="sch.agent_notes_to_student" class="mb-4 p-3.5 rounded-2xl bg-blue-50/70 dark:bg-blue-950/20 border border-blue-200/80 dark:border-blue-900/50">
+              <p class="text-[11px] font-bold uppercase tracking-wider text-blue-700 dark:text-blue-300 mb-1">Comment from Scholar Agent</p>
+              <p class="text-xs text-gray-700 dark:text-gray-300 leading-relaxed whitespace-pre-line">{{ sch.agent_notes_to_student }}</p>
+            </div>
+
+            <!-- Requested / Rejected Documents -->
+            <div v-if="sch.document_requests && sch.document_requests.length > 0" class="mb-4 space-y-2.5">
+              <p class="text-[11px] font-bold uppercase tracking-wider text-amber-700 dark:text-amber-300">Document Requests &amp; Action Items</p>
+              <div
+                v-for="req in sch.document_requests"
+                :key="req.id"
+                class="p-3 rounded-2xl border text-xs space-y-2"
+                :class="['pending', 'rejected'].includes(req.status) ? 'border-amber-300 bg-amber-50/60 dark:border-amber-800 dark:bg-amber-950/20' : (req.status === 'approved' ? 'border-emerald-200 bg-emerald-50/40 dark:border-emerald-900 dark:bg-emerald-950/10' : 'border-blue-200 bg-blue-50/40 dark:border-blue-900 dark:bg-blue-950/10')"
+              >
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                  <div class="flex flex-wrap items-center gap-1.5">
+                    <span class="font-bold text-gray-900 dark:text-white">{{ req.document_label }}</span>
+                    <span
+                      class="px-2 py-0.5 rounded-full text-[9px] font-bold uppercase"
+                      :class="req.request_type === 'rejection' ? 'bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-300' : 'bg-indigo-100 text-indigo-700 dark:bg-indigo-900/40 dark:text-indigo-300'"
+                    >
+                      {{ req.request_type === 'rejection' ? 'Rejected' : 'Requested' }}
+                    </span>
+                  </div>
+                  <span
+                    class="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase"
+                    :class="req.status === 'approved' ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300' : (req.status === 'uploaded' ? 'bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300' : (req.status === 'rejected' ? 'bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-300' : 'bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300'))"
+                  >
+                    {{ req.status === 'pending' ? 'Upload Required' : (req.status === 'uploaded' ? 'Uploaded' : req.status) }}
+                  </span>
+                </div>
+
+                <p v-if="req.agent_note" class="text-[11px] text-gray-700 dark:text-gray-300">
+                  <strong>Agent Note:</strong> {{ req.agent_note }}
+                </p>
+
+                <div v-if="req.file_path" class="flex items-center justify-between text-[11px]">
+                  <a :href="`/storage/${req.file_path}`" target="_blank" class="font-bold text-blue-600 dark:text-blue-400 hover:underline">
+                    View Uploaded File &darr;
+                  </a>
+                  <span v-if="req.uploaded_at" class="text-gray-400">Uploaded {{ req.uploaded_at }}</span>
+                </div>
+
+                <form
+                  v-if="['pending', 'rejected', 'uploaded'].includes(req.status)"
+                  @submit.prevent="uploadRequestedDoc(sch, req)"
+                  class="flex flex-col sm:flex-row gap-2 pt-2 border-t border-gray-200/70 dark:border-gray-800"
+                >
+                  <input
+                    type="file"
+                    accept=".pdf,.jpg,.jpeg,.png,.doc,.docx"
+                    required
+                    @change="onDocFileSelected(req.id, $event)"
+                    class="flex-1 text-[11px] rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 px-2.5 py-1.5 text-gray-700 dark:text-gray-200"
+                  />
+                  <button
+                    type="submit"
+                    :disabled="uploadingDocId === req.id"
+                    class="px-3.5 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-700 text-white text-[11px] font-bold transition shrink-0 disabled:opacity-60"
+                  >
+                    {{ uploadingDocId === req.id ? 'Uploading...' : (req.file_path ? 'Replace' : 'Upload') }}
+                  </button>
+                </form>
+              </div>
+            </div>
+
             <!-- Agent & Actions -->
             <div class="flex items-center justify-between border-t border-gray-100 pt-4 dark:border-gray-800">
               <div class="flex items-center gap-2">
@@ -237,8 +304,9 @@
 </template>
 
 <script setup>
+import { ref } from 'vue'
 import AdminLayout from '@/components/layout/AdminLayout.vue'
-import { Head, Link } from '@inertiajs/vue3'
+import { Head, Link, router } from '@inertiajs/vue3'
 
 const props = defineProps({
   rfqs: Array,
@@ -248,6 +316,36 @@ const props = defineProps({
   },
   stats: Array
 })
+
+const selectedDocFiles = ref({})
+const uploadingDocId = ref(null)
+
+const onDocFileSelected = (reqId, event) => {
+  const file = event.target.files?.[0]
+  if (file) {
+    selectedDocFiles.value[reqId] = file
+  }
+}
+
+const uploadRequestedDoc = (sch, req) => {
+  const file = selectedDocFiles.value[req.id]
+  if (!file) return
+  uploadingDocId.value = req.id
+  const formData = new FormData()
+  formData.append('file', file)
+
+  router.post(`/scholarships/${sch.tracking_token}/document-requests/${req.id}/upload`, formData, {
+    forceFormData: true,
+    preserveScroll: true,
+    onSuccess: () => {
+      uploadingDocId.value = null
+      delete selectedDocFiles.value[req.id]
+    },
+    onError: () => {
+      uploadingDocId.value = null
+    }
+  })
+}
 
 const isStepActive = (currentStatus, stepValue) => {
   const statusWeight = {

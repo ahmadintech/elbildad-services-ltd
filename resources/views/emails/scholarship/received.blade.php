@@ -19,8 +19,8 @@ Thank you for applying for the **China Scholarship Programme** through **Elbilda
 
 ---
 
-### **Next Step: Initial Application Payment ($200)**
-To initiate document screening and formal evaluation, please complete the non-refundable initial application & processing fee of **$200** (~₦{{ number_format($application->initial_fee_amount * config('services.scholarship.usd_to_ngn_rate', 1600), 2) }}).
+### **Next Step: Initial Application Payment (₦100,000)**
+To initiate document screening and formal evaluation, please complete the non-refundable initial application & processing fee of **₦{{ number_format($application->initial_fee_amount >= 1000 ? $application->initial_fee_amount : config('services.scholarship.initial_fee_ngn', 100000), 2) }}**.
 
 @component('mail::button', ['url' => url('/scholarships/' . $application->tracking_token . '/checkout'), 'color' => 'blue'])
 Complete Initial Payment

@@ -654,7 +654,7 @@ class DashboardController extends Controller
 
         $scholarships = \App\Models\ScholarshipApplication::where('user_id', $user->id)
             ->orWhere('email', $user->email)
-            ->with(['assignedAgent:id,name,whatsapp_number'])
+            ->with(['assignedAgent:id,name,whatsapp_number', 'documentRequests.requestedBy:id,name'])
             ->orderBy('created_at', 'desc')
             ->get()
             ->map(fn($sch) => [
@@ -669,6 +669,20 @@ class DashboardController extends Controller
                 'status'                 => $sch->status,
                 'created_at_formatted'   => $sch->created_at->format('M d, Y'),
                 'initial_fee_status'     => $sch->initial_fee_status,
+                'agent_notes_to_student' => $sch->agent_notes_to_student,
+                'document_requests'      => $sch->documentRequests->map(fn($req) => [
+                    'id'              => $req->id,
+                    'document_key'    => $req->document_key,
+                    'document_label'  => $req->document_label,
+                    'request_type'    => $req->request_type,
+                    'status'          => $req->status,
+                    'agent_note'      => $req->agent_note,
+                    'file_path'       => $req->file_path,
+                    'student_note'    => $req->student_note,
+                    'requested_by'    => $req->requestedBy?->name,
+                    'created_at'      => $req->created_at?->format('M d, Y'),
+                    'uploaded_at'     => $req->uploaded_at?->format('M d, Y'),
+                ])->values(),
                 'assigned_agent'         => $sch->assignedAgent ? [
                     'name'             => $sch->assignedAgent->name,
                     'whatsapp_number'  => $sch->assignedAgent->whatsapp_number,

@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Mail\ScholarshipApplicationReceivedEmail;
 use App\Mail\ScholarshipPaymentConfirmedEmail;
 use App\Models\ScholarshipApplication;
+use App\Models\ScholarshipDocumentRequest;
 use App\Models\Transaction;
 use App\Models\User;
 use App\Services\Zainpay\ZainpayService;
@@ -80,20 +81,12 @@ class ScholarshipController extends Controller
      */
     public function store(Request $request)
     {
-        $isPassportUnavailable = $request->input('passport_status') === 'in_progress_or_unavailable';
-
         // Check if files exist via temporary background upload tokens
         $hasPassport = $request->hasFile('passport_data_page') ||
             ($request->filled('temp_passport_data_page') && Str::startsWith($request->input('temp_passport_data_page'), 'scholarships/temp/') && Storage::disk('public')->exists($request->input('temp_passport_data_page')));
 
-        $hasNin = $request->hasFile('nin_slip') ||
-            ($request->filled('temp_nin_slip') && Str::startsWith($request->input('temp_nin_slip'), 'scholarships/temp/') && Storage::disk('public')->exists($request->input('temp_nin_slip')));
-
         $hasCert = $request->hasFile('academic_certificate') ||
             ($request->filled('temp_academic_certificate') && Str::startsWith($request->input('temp_academic_certificate'), 'scholarships/temp/') && Storage::disk('public')->exists($request->input('temp_academic_certificate')));
-
-        $hasTranscript = $request->hasFile('academic_transcript') ||
-            ($request->filled('temp_academic_transcript') && Str::startsWith($request->input('temp_academic_transcript'), 'scholarships/temp/') && Storage::disk('public')->exists($request->input('temp_academic_transcript')));
 
         $hasCv = $request->hasFile('cv') ||
             ($request->filled('temp_cv') && Str::startsWith($request->input('temp_cv'), 'scholarships/temp/') && Storage::disk('public')->exists($request->input('temp_cv')));
@@ -111,10 +104,8 @@ class ScholarshipController extends Controller
             'gender' => 'nullable|string|in:Male,Female,Other',
             'nationality' => 'nullable|string|max:100',
             'residential_address' => 'nullable|string|max:500',
-            'passport_status' => 'required|string|in:available,in_progress_or_unavailable',
-            'passport_number' => 'nullable|string|max:100',
+            'passport_number' => 'required|string|max:100',
             'passport_expiry_date' => 'nullable|date',
-            'nin_number' => $isPassportUnavailable ? 'required|string|max:50' : 'nullable|string|max:50',
 
             // Academic Profile
             'academic_level' => 'required|string|in:undergraduate,postgraduate_masters,postgraduate_phd,chinese_language,other',
@@ -131,16 +122,16 @@ class ScholarshipController extends Controller
             'intro_video_url' => 'nullable|url|max:1000',
 
             // Document Uploads (Max 4MB per document)
-            'passport_data_page' => ($isPassportUnavailable || $hasPassport) ? 'nullable|file|mimes:jpg,jpeg,png,pdf|max:4096' : 'required|file|mimes:jpg,jpeg,png,pdf|max:4096',
-            'nin_slip' => (!$isPassportUnavailable || $hasNin) ? 'nullable|file|mimes:jpg,jpeg,png,pdf|max:4096' : 'required|file|mimes:jpg,jpeg,png,pdf|max:4096',
+            'passport_data_page' => $hasPassport ? 'nullable|file|mimes:jpg,jpeg,png,pdf|max:4096' : 'required|file|mimes:jpg,jpeg,png,pdf|max:4096',
             'academic_certificate' => $hasCert ? 'nullable|file|mimes:jpg,jpeg,png,pdf|max:4096' : 'required|file|mimes:jpg,jpeg,png,pdf|max:4096',
-            'academic_transcript' => $hasTranscript ? 'nullable|file|mimes:jpg,jpeg,png,pdf|max:4096' : 'required|file|mimes:jpg,jpeg,png,pdf|max:4096',
+            'academic_transcript' => 'nullable|file|mimes:jpg,jpeg,png,pdf|max:4096',
             'cv' => $hasCv ? 'nullable|file|mimes:jpg,jpeg,png,pdf,doc,docx|max:4096' : 'required|file|mimes:jpg,jpeg,png,pdf,doc,docx|max:4096',
             'study_plan_file' => 'nullable|file|mimes:jpg,jpeg,png,pdf,doc,docx|max:4096',
             'passport_photo' => $hasPhoto ? 'nullable|file|mimes:jpg,jpeg,png|max:4096' : 'required|file|mimes:jpg,jpeg,png|max:4096',
             'recommendation_letters' => 'nullable|array',
             'recommendation_letters.*' => 'file|mimes:jpg,jpeg,png,pdf|max:4096',
             'physical_exam' => 'nullable|file|mimes:jpg,jpeg,png,pdf|max:4096',
+            'police_character_certificate' => 'nullable|file|mimes:jpg,jpeg,png,pdf|max:4096',
             'terms_accepted' => 'required|accepted',
         ]);
 
@@ -148,26 +139,26 @@ class ScholarshipController extends Controller
         unset(
             $data['terms_accepted'],
             $data['passport_data_page'],
-            $data['nin_slip'],
             $data['academic_certificate'],
             $data['academic_transcript'],
             $data['cv'],
             $data['study_plan_file'],
             $data['passport_photo'],
             $data['recommendation_letters'],
-            $data['physical_exam']
+            $data['physical_exam'],
+            $data['police_character_certificate']
         );
 
         // Store or move uploaded files (supports direct form upload and temporary upload tokens)
         $fileFields = [
-            'passport_data_page'   => ['folder' => 'scholarships/passports', 'column' => 'passport_data_page_path'],
-            'nin_slip'             => ['folder' => 'scholarships/nin_slips', 'column' => 'nin_slip_path'],
-            'academic_certificate' => ['folder' => 'scholarships/certificates', 'column' => 'academic_certificate_path'],
-            'academic_transcript'  => ['folder' => 'scholarships/transcripts', 'column' => 'academic_transcript_path'],
-            'cv'                   => ['folder' => 'scholarships/cv', 'column' => 'cv_path'],
-            'study_plan_file'      => ['folder' => 'scholarships/study_plans', 'column' => 'study_plan_path'],
-            'passport_photo'       => ['folder' => 'scholarships/photos', 'column' => 'passport_photo_path'],
-            'physical_exam'        => ['folder' => 'scholarships/medical', 'column' => 'physical_exam_path'],
+            'passport_data_page'           => ['folder' => 'scholarships/passports', 'column' => 'passport_data_page_path'],
+            'academic_certificate'         => ['folder' => 'scholarships/certificates', 'column' => 'academic_certificate_path'],
+            'academic_transcript'          => ['folder' => 'scholarships/transcripts', 'column' => 'academic_transcript_path'],
+            'cv'                           => ['folder' => 'scholarships/cv', 'column' => 'cv_path'],
+            'study_plan_file'              => ['folder' => 'scholarships/study_plans', 'column' => 'study_plan_path'],
+            'passport_photo'               => ['folder' => 'scholarships/photos', 'column' => 'passport_photo_path'],
+            'physical_exam'                => ['folder' => 'scholarships/medical', 'column' => 'physical_exam_path'],
+            'police_character_certificate' => ['folder' => 'scholarships/police_certificates', 'column' => 'police_character_certificate_path'],
         ];
 
         foreach ($fileFields as $field => $config) {
@@ -204,9 +195,11 @@ class ScholarshipController extends Controller
         }
         $data['recommendation_letters_paths'] = $recPaths;
 
-        // Generate unique numbers
+        // Generate unique numbers & defaults
         $data['application_no'] = 'SCH-' . date('Y') . '-' . strtoupper(Str::random(6));
         $data['tracking_token'] = Str::uuid()->toString();
+        $data['passport_status'] = 'available';
+        $data['initial_fee_amount'] = (float) config('services.scholarship.initial_fee_ngn', 100000);
         $data['stage'] = 1; // Online Registration completed, proceeding to Stage 2 payment
         $data['status'] = 'initial_fee_pending';
 
@@ -251,23 +244,31 @@ class ScholarshipController extends Controller
         // Determine which milestone fee is currently due
         $exchangeRate = (float) config('services.scholarship.usd_to_ngn_rate', 1600);
         $milestone = 'initial_fee';
-        $amountUsd = 200.00;
+        $amountUsd = null;
+        $amountNgn = 0;
+        $isNgnFixed = false;
         $milestoneTitle = 'Initial Application Payment';
         $milestoneDesc = 'Non-refundable application & processing fee to initiate qualification review and university matching.';
 
         if ($application->initial_fee_status !== 'paid') {
             $milestone = 'initial_fee';
-            $amountUsd = (float) $application->initial_fee_amount ?: 200.00;
+            $isNgnFixed = true;
+            $storedInitial = (float) $application->initial_fee_amount;
+            $amountNgn = $storedInitial >= 1000
+                ? $storedInitial
+                : (float) config('services.scholarship.initial_fee_ngn', 100000);
             $milestoneTitle = 'Initial Application Payment';
-            $milestoneDesc = 'Stage 02: Non-refundable application & processing fee to initiate qualification screening.';
+            $milestoneDesc = 'Stage 02: Non-refundable application & processing fee (₦100,000) to initiate qualification screening.';
         } elseif ($application->stage == 4 && $application->commitment_deposit_status !== 'paid') {
             $milestone = 'commitment_deposit';
             $amountUsd = (float) $application->commitment_deposit_amount ?: 250.00;
+            $amountNgn = round($amountUsd * $exchangeRate, 2);
             $milestoneTitle = 'Commitment Deposit';
             $milestoneDesc = 'Stage 04: Refundable student commitment deposit before formal university applications begin.';
         } elseif ($application->stage >= 9 && $application->final_fee_status !== 'paid') {
             $milestone = 'final_fee';
             $amountUsd = (float) $application->final_fee_amount ?: 850.00;
+            $amountNgn = round($amountUsd * $exchangeRate, 2);
             $milestoneTitle = 'Final Agency Service Payment';
             $milestoneDesc = 'Stage 10: Complete the remaining agency service fee after university interview/screening.';
         } else {
@@ -276,12 +277,11 @@ class ScholarshipController extends Controller
                 ->with('info', 'No pending payment required at this stage. You can track your application journey below.');
         }
 
-        $amountNgn = round($amountUsd * $exchangeRate, 2);
-
-        // Find or create pending Transaction for this application and milestone
+        // Find or create pending Transaction matching current milestone and amount
         $transaction = Transaction::where('scholarship_application_id', $application->id)
             ->where('status', 'pending')
             ->whereJsonContains('metadata->milestone', $milestone)
+            ->where('amount', $amountNgn)
             ->latest()
             ->first();
 
@@ -304,7 +304,8 @@ class ScholarshipController extends Controller
                 'metadata' => [
                     'milestone' => $milestone,
                     'amount_usd' => $amountUsd,
-                    'exchange_rate' => $exchangeRate,
+                    'amount_ngn' => $amountNgn,
+                    'exchange_rate' => $isNgnFixed ? null : $exchangeRate,
                     'application_no' => $application->application_no,
                     'student_name' => $application->full_name,
                 ],
@@ -320,6 +321,7 @@ class ScholarshipController extends Controller
             'transaction',
             'amountUsd',
             'amountNgn',
+            'isNgnFixed',
             'milestone',
             'milestoneTitle',
             'milestoneDesc',
@@ -437,13 +439,56 @@ class ScholarshipController extends Controller
      */
     public function status(string $token)
     {
-        $application = ScholarshipApplication::with(['assignedAgent', 'transactions'])
+        $application = ScholarshipApplication::with(['assignedAgent', 'transactions', 'documentRequests.requestedBy:id,name'])
             ->where('tracking_token', $token)
             ->firstOrFail();
 
         $stages = ScholarshipApplication::STAGES;
 
         return view('scholarship.status', compact('application', 'stages'));
+    }
+
+    /**
+     * Handle student upload for an agent-requested or rejected document.
+     */
+    public function uploadRequestedDocument(Request $request, string $token, ScholarshipDocumentRequest $documentRequest)
+    {
+        $application = ScholarshipApplication::where('tracking_token', $token)->firstOrFail();
+
+        if ($documentRequest->scholarship_application_id !== $application->id) {
+            abort(404);
+        }
+
+        $validated = $request->validate([
+            'file' => 'required|file|mimes:jpg,jpeg,png,pdf,doc,docx|max:4096',
+            'student_note' => 'nullable|string|max:500',
+        ]);
+
+        $docConfig = ScholarshipApplication::DOCUMENT_TYPES[$documentRequest->document_key] ?? null;
+        $folder = $docConfig['folder'] ?? 'scholarships/requested_documents';
+        $path = $request->file('file')->store($folder, 'public');
+
+        $documentRequest->update([
+            'file_path' => $path,
+            'student_note' => $validated['student_note'] ?? null,
+            'status' => 'uploaded',
+            'uploaded_at' => now(),
+        ]);
+
+        // Also sync onto the application record when the request targets a standard document field
+        if ($docConfig && !empty($docConfig['column'])) {
+            $column = $docConfig['column'];
+            if ($column === 'recommendation_letters_paths') {
+                $existing = is_array($application->recommendation_letters_paths) ? $application->recommendation_letters_paths : [];
+                $existing[] = $path;
+                $application->recommendation_letters_paths = $existing;
+            } else {
+                $application->{$column} = $path;
+            }
+            $application->save();
+        }
+
+        return back()->with('success', "Document \"{$documentRequest->document_label}\" uploaded successfully! Your Scholar Agent will review it shortly.");
     }
 
     /**
@@ -498,7 +543,7 @@ class ScholarshipController extends Controller
             $application->initial_fee_paid_at = now();
             $application->stage = 3; // Document Screening
             $application->status = 'document_screening';
-            $milestoneTitle = 'Initial Application Payment ($200)';
+            $milestoneTitle = 'Initial Application Payment (₦100,000)';
         }
 
         $application->save();

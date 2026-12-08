@@ -4,7 +4,9 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\ScholarshipApplication;
+use App\Models\ScholarshipDocumentRequest;
 use App\Models\User;
+use App\Mail\ScholarshipDocumentRequestedEmail;
 use App\Mail\ScholarshipStageUpdatedEmail;
 use App\Mail\ScholarshipPaymentConfirmedEmail;
 use Illuminate\Http\Request;
@@ -24,9 +26,15 @@ class ScholarshipAdminController extends Controller
         $user = $request->user();
         $isScholarAgentOnly = $user->hasRole('scholar_agent') && !$user->hasRole(['admin', 'owner', 'super_admin']);
 
-        $query = ScholarshipApplication::with(['assignedAgent:id,name,email', 'transactions' => function ($q) {
-            $q->latest();
-        }]);
+        $query = ScholarshipApplication::with([
+            'assignedAgent:id,name,email',
+            'transactions' => function ($q) {
+                $q->latest();
+            },
+            'documentRequests' => function ($q) {
+                $q->with('requestedBy:id,name')->latest();
+            },
+        ]);
 
         // If filtering by assignment or specific tab
         if ($request->filled('assigned_to_me') && $request->boolean('assigned_to_me')) {
@@ -67,6 +75,7 @@ class ScholarshipAdminController extends Controller
             'stats' => $stats,
             'agents' => $agents,
             'stages' => $stages,
+            'documentTypes' => ScholarshipApplication::DOCUMENT_TYPES,
             'currentUser' => [
                 'id' => $user->id,
                 'name' => $user->name,
@@ -154,20 +163,26 @@ class ScholarshipAdminController extends Controller
                     ->first();
 
                 if (!$tx) {
-                    $amountUsd = $milestone === 'initial_fee' ? 200.00 : ($milestone === 'commitment_deposit' ? 250.00 : 850.00);
                     $rate = (float) config('services.scholarship.usd_to_ngn_rate', 1600);
+                    $isInitial = $milestone === 'initial_fee';
+                    $amountUsd = $isInitial ? null : ($milestone === 'commitment_deposit' ? 250.00 : 850.00);
+                    $amountNgn = $isInitial
+                        ? (float) config('services.scholarship.initial_fee_ngn', 100000)
+                        : ($amountUsd * $rate);
+
                     $tx = \App\Models\Transaction::create([
                         'user_id' => $application->user_id ?? auth()->id(),
                         'scholarship_application_id' => $application->id,
                         'reference' => 'SCH_MANUAL_' . strtoupper(Str::random(8)),
-                        'amount' => $amountUsd * $rate,
+                        'amount' => $amountNgn,
                         'currency' => 'NGN',
                         'status' => 'successful',
                         'gateway' => 'manual',
                         'metadata' => [
                             'milestone' => $milestone,
                             'amount_usd' => $amountUsd,
-                            'exchange_rate' => $rate,
+                            'amount_ngn' => $amountNgn,
+                            'exchange_rate' => $isInitial ? null : $rate,
                             'marked_by' => auth()->user()?->name ?? 'Staff',
                         ],
                     ]);
@@ -238,6 +253,96 @@ class ScholarshipAdminController extends Controller
         }
 
         return back()->with('success', 'Official decision document uploaded successfully.');
+    }
+
+    /**
+     * Create a document rejection or additional document request for the student.
+     */
+    public function storeDocumentRequest(Request $request, ScholarshipApplication $application)
+    {
+        $validated = $request->validate([
+            'request_type' => 'required|string|in:rejection,request',
+            'document_key' => 'nullable|string|max:100',
+            'document_label' => 'required|string|max:255',
+            'agent_note' => 'required|string|max:2000',
+        ]);
+
+        $docRequest = $application->documentRequests()->create([
+            'requested_by' => $request->user()?->id,
+            'request_type' => $validated['request_type'],
+            'document_key' => $validated['document_key'] ?? 'custom',
+            'document_label' => $validated['document_label'],
+            'agent_note' => $validated['agent_note'],
+            'status' => 'pending',
+        ]);
+
+        if ($application->email) {
+            try {
+                Mail::to($application->email)->send(new ScholarshipDocumentRequestedEmail($application, $docRequest));
+            } catch (\Exception $e) {
+                Log::error('Failed to send scholarship document request email', ['error' => $e->getMessage()]);
+            }
+        }
+
+        $actionMsg = $validated['request_type'] === 'rejection'
+            ? 'Document marked as rejected and re-upload requested.'
+            : 'Document request sent to student.';
+
+        return back()->with('success', $actionMsg);
+    }
+
+    /**
+     * Approve or reject a student-uploaded requested document.
+     */
+    public function updateDocumentRequest(Request $request, ScholarshipApplication $application, ScholarshipDocumentRequest $documentRequest)
+    {
+        if ($documentRequest->scholarship_application_id !== $application->id) {
+            abort(404);
+        }
+
+        $validated = $request->validate([
+            'status' => 'required|string|in:approved,rejected,pending',
+            'agent_note' => 'nullable|string|max:2000',
+        ]);
+
+        $updateData = [
+            'status' => $validated['status'],
+            'reviewed_at' => now(),
+        ];
+
+        if (!empty($validated['agent_note'])) {
+            $updateData['agent_note'] = $validated['agent_note'];
+        }
+
+        if ($validated['status'] === 'rejected') {
+            $updateData['request_type'] = 'rejection';
+        }
+
+        $documentRequest->update($updateData);
+
+        if ($validated['status'] === 'rejected' && $application->email) {
+            try {
+                Mail::to($application->email)->send(new ScholarshipDocumentRequestedEmail($application, $documentRequest->fresh()));
+            } catch (\Exception $e) {
+                Log::error('Failed to send scholarship document rejection email', ['error' => $e->getMessage()]);
+            }
+        }
+
+        return back()->with('success', 'Document request status updated.');
+    }
+
+    /**
+     * Delete a document request entry.
+     */
+    public function destroyDocumentRequest(ScholarshipApplication $application, ScholarshipDocumentRequest $documentRequest)
+    {
+        if ($documentRequest->scholarship_application_id !== $application->id) {
+            abort(404);
+        }
+
+        $documentRequest->delete();
+
+        return back()->with('success', 'Document request removed.');
     }
 
     /**

@@ -49,7 +49,7 @@
                         <!-- Action buttons for active stage payments -->
                         @if($application->stage == 2 && $application->initial_fee_status !== 'paid')
                         <a href="{{ route('scholarship.checkout', $application->tracking_token) }}" class="inline-flex items-center px-6 py-3 rounded-xl font-bold text-slate-900 bg-white hover:bg-slate-100 shadow transition">
-                            Pay Initial Fee ($200) with Card &rarr;
+                            Pay Initial Fee (₦100,000) with Card &rarr;
                         </a>
                         @elseif($application->stage == 4 && $application->commitment_deposit_status !== 'paid')
                         <a href="{{ route('scholarship.checkout', $application->tracking_token) }}" class="inline-flex items-center px-6 py-3 rounded-xl font-bold text-slate-900 bg-white hover:bg-slate-100 shadow transition">
@@ -62,6 +62,82 @@
                         @endif
                     </div>
                 </div>
+
+                <!-- Document Requests & Rejections -->
+                @if($application->documentRequests->isNotEmpty())
+                <div class="bg-white dark:bg-darklight rounded-3xl p-6 sm:p-8 shadow-sm border border-amber-200 dark:border-amber-900/60">
+                    <div class="flex flex-wrap items-center justify-between gap-2 mb-5 border-b border-slate-100 dark:border-gray-800 pb-3">
+                        <div>
+                            <h3 class="text-lg font-bold text-slate-900 dark:text-white">Document Requests &amp; Action Items</h3>
+                            <p class="text-xs text-slate-500">Documents requested or flagged for re-upload by your Scholar Agent.</p>
+                        </div>
+                        <span class="px-3 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300">
+                            {{ $application->documentRequests->whereIn('status', ['pending', 'rejected'])->count() }} Action Needed
+                        </span>
+                    </div>
+
+                    <div class="space-y-4">
+                        @foreach($application->documentRequests as $docReq)
+                        <div class="p-4 sm:p-5 rounded-2xl border {{ in_array($docReq->status, ['pending', 'rejected']) ? 'border-amber-300 bg-amber-50/40 dark:border-amber-800 dark:bg-amber-950/20' : ($docReq->status === 'approved' ? 'border-emerald-200 bg-emerald-50/30 dark:border-emerald-900 dark:bg-emerald-950/10' : 'border-blue-200 bg-blue-50/30 dark:border-blue-900 dark:bg-blue-950/10') }}">
+                            <div class="flex flex-wrap items-start justify-between gap-2 mb-2">
+                                <div>
+                                    <div class="flex flex-wrap items-center gap-2">
+                                        <h4 class="font-bold text-slate-900 dark:text-white text-sm sm:text-base">{{ $docReq->document_label }}</h4>
+                                        @if($docReq->request_type === 'rejection')
+                                            <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-300">Rejected</span>
+                                        @else
+                                            <span class="text-[10px] font-bold uppercase px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-700 dark:bg-indigo-900/40 dark:text-indigo-300">Requested</span>
+                                        @endif
+                                    </div>
+                                    <p class="text-[11px] text-slate-400 mt-0.5">
+                                        Requested {{ $docReq->created_at?->format('M d, Y') }}
+                                        @if($docReq->requestedBy)
+                                            by {{ $docReq->requestedBy->name }}
+                                        @endif
+                                    </p>
+                                </div>
+                                <span class="text-xs font-bold px-2.5 py-1 rounded-full
+                                    @if($docReq->status === 'approved') bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300
+                                    @elseif($docReq->status === 'uploaded') bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300
+                                    @elseif($docReq->status === 'rejected') bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-300
+                                    @else bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300
+                                    @endif">
+                                    {{ $docReq->status === 'pending' ? 'Upload Required' : ($docReq->status === 'uploaded' ? 'Uploaded (Under Review)' : ucfirst($docReq->status)) }}
+                                </span>
+                            </div>
+
+                            @if($docReq->agent_note)
+                                <p class="text-xs sm:text-sm text-slate-700 dark:text-slate-300 bg-white/80 dark:bg-gray-900/50 p-3 rounded-xl border border-slate-200/70 dark:border-gray-800 mb-3">
+                                    <span class="font-bold text-slate-800 dark:text-white">Agent Note:</span> {{ $docReq->agent_note }}
+                                </p>
+                            @endif
+
+                            @if($docReq->file_path)
+                                <div class="flex flex-wrap items-center justify-between gap-2 text-xs mb-3">
+                                    <a href="{{ Storage::url($docReq->file_path) }}" target="_blank" class="inline-flex items-center gap-1.5 font-bold text-blue-600 dark:text-blue-400 hover:underline">
+                                        View Your Uploaded File &darr;
+                                    </a>
+                                    @if($docReq->uploaded_at)
+                                        <span class="text-slate-400">Uploaded {{ $docReq->uploaded_at->format('M d, Y g:i A') }}</span>
+                                    @endif
+                                </div>
+                            @endif
+
+                            @if(in_array($docReq->status, ['pending', 'rejected', 'uploaded']))
+                                <form action="{{ route('scholarship.document-requests.upload', [$application->tracking_token, $docReq->id]) }}" method="POST" enctype="multipart/form-data" class="mt-2 pt-3 border-t border-slate-200/60 dark:border-gray-800 flex flex-col sm:flex-row gap-2.5 items-stretch sm:items-center">
+                                    @csrf
+                                    <input type="file" name="file" required accept=".pdf,.jpg,.jpeg,.png,.doc,.docx" class="flex-1 text-xs border border-slate-300 dark:border-gray-700 rounded-xl px-3 py-2 bg-white dark:bg-gray-900 text-slate-700 dark:text-slate-200">
+                                    <input type="text" name="student_note" placeholder="Optional note for agent" class="sm:w-48 text-xs border border-slate-300 dark:border-gray-700 rounded-xl px-3 py-2 bg-white dark:bg-gray-900 text-slate-700 dark:text-slate-200">
+                                    <button type="submit" class="px-4 py-2 rounded-xl text-xs font-bold text-white bg-blue-600 hover:bg-blue-700 transition shrink-0">
+                                        {{ $docReq->file_path ? 'Replace Upload' : 'Upload Document' }}
+                                    </button>
+                                </form>
+                            @endif
+                        </div>
+                        @endforeach
+                    </div>
+                </div>
+                @endif
 
                 <!-- 12-Stage Timeline List -->
                 <div class="bg-white dark:bg-darklight rounded-3xl p-6 sm:p-8 shadow-sm border border-slate-200 dark:border-gray-800">
@@ -159,7 +235,7 @@
 
                     @if($application->agent_notes_to_student)
                         <div class="mt-4 pt-4 border-t border-slate-100 dark:border-gray-800">
-                            <p class="text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Message from Agent:</p>
+                            <p class="text-xs font-bold text-slate-700 dark:text-slate-300 mb-1">Comment from Agent:</p>
                             <p class="text-xs text-slate-600 dark:text-slate-400 bg-blue-50/50 dark:bg-blue-950/20 p-3 rounded-xl border border-blue-100 dark:border-blue-900 leading-relaxed">
                                 {{ $application->agent_notes_to_student }}
                             </p>
@@ -237,12 +313,8 @@
                             <span class="font-semibold text-slate-800 dark:text-white">{{ $application->desired_field_of_study }}</span>
                         </div>
                         <div class="flex justify-between">
-                            <span class="text-slate-400">ID Document:</span>
-                            @if($application->passport_status === 'in_progress_or_unavailable')
-                                <span class="font-semibold text-blue-600 dark:text-blue-400">NIN: {{ $application->nin_number ?: 'On File' }}</span>
-                            @else
-                                <span class="font-semibold text-slate-800 dark:text-white">{{ $application->passport_number ? 'Passport: ' . $application->passport_number : 'Passport on file' }}</span>
-                            @endif
+                            <span class="text-slate-400">Passport:</span>
+                            <span class="font-semibold text-slate-800 dark:text-white">{{ $application->passport_number ?: 'On file' }}</span>
                         </div>
                         @if($application->academic_publication_link)
                         <div class="flex justify-between items-center pt-1 border-t border-slate-100 dark:border-gray-800">

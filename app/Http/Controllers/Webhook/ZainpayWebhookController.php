@@ -137,12 +137,12 @@ class ZainpayWebhookController extends Controller
                         $scholarship->status = 'admission_result';
                         $milestoneTitle = 'Final Service Fee Payment ($850)';
                     } else {
-                        // Default: Initial Application Payment ($200)
+                        // Default: Initial Application Payment (₦100,000)
                         $scholarship->initial_fee_status = 'paid';
                         $scholarship->initial_fee_paid_at = now();
                         $scholarship->stage = 3; // Document Screening
                         $scholarship->status = 'document_screening';
-                        $milestoneTitle = 'Initial Application Payment ($200)';
+                        $milestoneTitle = 'Initial Application Payment (₦100,000)';
                     }
 
                     $scholarship->save();

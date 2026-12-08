@@ -15,7 +15,7 @@ Your application for the **China Scholarship Programme** (Ref: `{{ $application-
 ---
 
 @if(!empty($application->agent_notes_to_student))
-### **Personalized Guidance Note from Your Scholar Agent:**
+### **Comment from Your Scholar Agent:**
 > {!! nl2br(e($application->agent_notes_to_student)) !!}
 
 ---
@@ -32,10 +32,10 @@ Your application for the **China Scholarship Programme** (Ref: `{{ $application-
 ---
 
 @if($newStage == 2 && $application->initial_fee_status !== 'paid')
-### **Action Required: Initial Application Payment ($200)**
+### **Action Required: Initial Application Payment (₦100,000)**
 Please complete the Stage 02 initial processing fee to initiate official academic screening:
 @component('mail::button', ['url' => url('/scholarships/' . $application->tracking_token . '/checkout'), 'color' => 'blue'])
-Pay Initial Fee ($200) &rarr;
+Pay Initial Fee (₦100,000) &rarr;
 @endcomponent
 @elseif($newStage == 4 && $application->commitment_deposit_status !== 'paid')
 ### **Action Required: Commitment Deposit ($250)**

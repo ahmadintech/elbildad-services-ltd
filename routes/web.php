@@ -58,6 +58,7 @@ Route::get('/scholarships/{token}/verify-card', [\App\Http\Controllers\Scholarsh
 Route::post('/scholarships/{token}/verify-dva', [\App\Http\Controllers\ScholarshipController::class, 'verifyDvaPayment'])->name('scholarship.verify-dva');
 Route::get('/scholarships/{token}/payment-status', [\App\Http\Controllers\ScholarshipController::class, 'paymentStatus'])->name('scholarship.payment-status');
 Route::get('/scholarships/{token}/status', [\App\Http\Controllers\ScholarshipController::class, 'status'])->name('scholarship.status');
+Route::post('/scholarships/{token}/document-requests/{documentRequest}/upload', [\App\Http\Controllers\ScholarshipController::class, 'uploadRequestedDocument'])->name('scholarship.document-requests.upload');
 Route::get('/sourcing-companies', [\App\Http\Controllers\SourcingCompanyController::class, 'index'])->name('sourcing-companies.index');
 Route::get('/sourcing-companies/{sourcingCompany}', [\App\Http\Controllers\SourcingCompanyController::class, 'show'])->name('sourcing-companies.show');
 
@@ -112,6 +113,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
         Route::patch('/scholarships/{application}/assign', [\App\Http\Controllers\Admin\ScholarshipAdminController::class, 'assignAgent'])->name('admin.scholarships.assign');
         Route::patch('/scholarships/{application}/universities', [\App\Http\Controllers\Admin\ScholarshipAdminController::class, 'updateUniversities'])->name('admin.scholarships.universities');
         Route::post('/scholarships/{application}/decision-documents', [\App\Http\Controllers\Admin\ScholarshipAdminController::class, 'uploadDecisionDocument'])->name('admin.scholarships.decision-documents');
+        Route::post('/scholarships/{application}/document-requests', [\App\Http\Controllers\Admin\ScholarshipAdminController::class, 'storeDocumentRequest'])->name('admin.scholarships.document-requests.store');
+        Route::patch('/scholarships/{application}/document-requests/{documentRequest}', [\App\Http\Controllers\Admin\ScholarshipAdminController::class, 'updateDocumentRequest'])->name('admin.scholarships.document-requests.update');
+        Route::delete('/scholarships/{application}/document-requests/{documentRequest}', [\App\Http\Controllers\Admin\ScholarshipAdminController::class, 'destroyDocumentRequest'])->name('admin.scholarships.document-requests.destroy');
         Route::delete('/scholarships/{application}', [\App\Http\Controllers\Admin\ScholarshipAdminController::class, 'destroy'])->name('admin.scholarships.destroy');
     });
 

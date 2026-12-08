@@ -118,7 +118,7 @@
                         <span class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400">Mandatory</span>
                     </div>
                     <h3 class="font-bold text-slate-900 dark:text-white text-lg mb-2">International Passport</h3>
-                    <p class="text-sm text-slate-600 dark:text-slate-400">Clear scanned copy of your passport data page with at least 1 year validity (or National Identification Number / NIN slip if passport is in progress).</p>
+                    <p class="text-sm text-slate-600 dark:text-slate-400">Clear scanned copy of your valid international passport data page with at least 1 year validity (compulsory for application).</p>
                 </div>
 
                 <!-- 2 -->
@@ -135,7 +135,10 @@
                 <div class="p-6 rounded-2xl bg-white dark:bg-darklight border border-slate-200/80 dark:border-gray-800 shadow-sm hover:shadow-md transition">
                     <div class="flex items-center justify-between mb-4">
                         <span class="w-9 h-9 rounded-lg bg-indigo-100 text-indigo-700 dark:bg-indigo-900/40 dark:text-indigo-300 flex items-center justify-center font-bold text-sm">03</span>
-                        <span class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400">Mandatory</span>
+                        <button type="button" onclick="openDetailsTranscriptSampleModal()" title="View Sample Academic Transcript" class="inline-flex items-center gap-1 text-xs font-semibold px-2.5 py-1 rounded-full bg-blue-100 text-blue-700 hover:bg-blue-200 dark:bg-blue-900/30 dark:text-blue-300 transition">
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                            Sample
+                        </button>
                     </div>
                     <h3 class="font-bold text-slate-900 dark:text-white text-lg mb-2">Academic Transcripts</h3>
                     <p class="text-sm text-slate-600 dark:text-slate-400">Official statement of results or semester transcripts showing academic performance and course breakdown.</p>
@@ -203,6 +206,16 @@
                 <div class="p-6 rounded-2xl bg-white dark:bg-darklight border border-slate-200/80 dark:border-gray-800 shadow-sm hover:shadow-md transition">
                     <div class="flex items-center justify-between mb-4">
                         <span class="w-9 h-9 rounded-lg bg-indigo-100 text-indigo-700 dark:bg-indigo-900/40 dark:text-indigo-300 flex items-center justify-center font-bold text-sm">09</span>
+                        <span class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400">Required Clearance</span>
+                    </div>
+                    <h3 class="font-bold text-slate-900 dark:text-white text-lg mb-2">Police Character Certificate</h3>
+                    <p class="text-sm text-slate-600 dark:text-slate-400">Official Police Character Clearance / Non-Criminal Record Certificate required for Chinese university admission and visa processing.</p>
+                </div>
+
+                <!-- 10 -->
+                <div class="p-6 rounded-2xl bg-white dark:bg-darklight border border-slate-200/80 dark:border-gray-800 shadow-sm hover:shadow-md transition">
+                    <div class="flex items-center justify-between mb-4">
+                        <span class="w-9 h-9 rounded-lg bg-indigo-100 text-indigo-700 dark:bg-indigo-900/40 dark:text-indigo-300 flex items-center justify-center font-bold text-sm">10</span>
                         <span class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-blue-100 text-blue-700 dark:bg-blue-900/30 dark:text-blue-400">Recommended</span>
                     </div>
                     <h3 class="font-bold text-slate-900 dark:text-white text-lg mb-2">Introduction Video (Link)</h3>
@@ -236,7 +249,11 @@
                         <span class="text-2xl font-black text-indigo-600 dark:text-indigo-400 font-mono">
                             {{ sprintf('%02d', $num) }}
                         </span>
-                        @if(isset($stage['amount_usd']))
+                        @if(isset($stage['amount_ngn']))
+                        <span class="text-xs font-bold px-3 py-1 rounded-full bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300">
+                            Fee: ₦{{ number_format($stage['amount_ngn']) }}
+                        </span>
+                        @elseif(isset($stage['amount_usd']))
                         <span class="text-xs font-bold px-3 py-1 rounded-full bg-emerald-100 text-emerald-700 dark:bg-emerald-900/40 dark:text-emerald-300">
                             Fee: ${{ $stage['amount_usd'] }} (~₦{{ number_format($stage['amount_usd'] * $exchangeRate) }})
                         </span>
@@ -295,9 +312,54 @@
         </div>
     </section>
 </main>
+
+<!-- Sample Academic Transcript Modal -->
+<div id="detailsTranscriptSampleModal" class="hidden fixed inset-0 z-[99999] items-center justify-center p-4 bg-black/70 backdrop-blur-sm" onclick="if (event.target === this) closeDetailsTranscriptSampleModal()">
+    <div class="relative w-full max-w-2xl bg-white dark:bg-darklight rounded-3xl shadow-2xl border border-slate-200 dark:border-gray-700 overflow-hidden">
+        <div class="flex items-center justify-between px-6 py-4 border-b border-slate-100 dark:border-gray-800">
+            <div>
+                <h3 class="text-base sm:text-lg font-bold text-slate-900 dark:text-white">Sample Academic Transcript</h3>
+                <p class="text-xs text-slate-500">Reference guide showing an example official academic transcript layout</p>
+            </div>
+            <button type="button" onclick="closeDetailsTranscriptSampleModal()" class="w-9 h-9 rounded-full bg-slate-100 dark:bg-gray-800 text-slate-600 dark:text-slate-300 hover:bg-slate-200 flex items-center justify-center font-bold transition" aria-label="Close modal">
+                ✕
+            </button>
+        </div>
+        <div class="p-4 sm:p-6 max-h-[75vh] overflow-y-auto bg-slate-50 dark:bg-gray-900/50 text-center">
+            <img src="{{ asset('images/scholarship/academic-transcript-sample.png') }}" alt="Sample Academic Transcript" class="mx-auto rounded-xl shadow-md max-w-full h-auto border border-slate-200 dark:border-gray-700">
+        </div>
+        <div class="px-6 py-3 bg-white dark:bg-darklight border-t border-slate-100 dark:border-gray-800 flex items-center justify-between text-xs">
+            <a href="{{ asset('images/scholarship/academic-transcript-sample.png') }}" target="_blank" class="text-blue-600 dark:text-blue-400 font-bold hover:underline">
+                Open Full Image &nearr;
+            </a>
+            <button type="button" onclick="closeDetailsTranscriptSampleModal()" class="px-4 py-2 rounded-xl bg-slate-900 text-white dark:bg-slate-700 font-bold hover:bg-slate-800 transition">
+                Close
+            </button>
+        </div>
+    </div>
+</div>
 @endsection
 
 @section('scripts')
+<script>
+    function openDetailsTranscriptSampleModal() {
+        const modal = document.getElementById('detailsTranscriptSampleModal');
+        if (modal) {
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+    }
+    function closeDetailsTranscriptSampleModal() {
+        const modal = document.getElementById('detailsTranscriptSampleModal');
+        if (modal) {
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+    }
+    document.addEventListener('keydown', function(e) {
+        if (e.key === 'Escape') closeDetailsTranscriptSampleModal();
+    });
+</script>
 <script>
     (function() {
         const canvas = document.getElementById('scholarshipHeroCanvas');

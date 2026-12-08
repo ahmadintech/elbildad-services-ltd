@@ -148,7 +148,7 @@
 
                 <!-- Stage -->
                 <td class="px-5 py-4">
-                  <div class="flex items-center gap-2">
+                  <div class="flex flex-col items-start gap-1.5">
                     <span
                       :class="[
                         'inline-flex items-center rounded-full px-2.5 py-1 text-xs font-bold',
@@ -160,14 +160,20 @@
                     >
                       Stage {{ String(app.stage).padStart(2, '0') }}: {{ getStageTitle(app.stage) }}
                     </span>
+                    <span
+                      v-if="countDocActions(app) > 0"
+                      class="inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-bold bg-amber-100 text-amber-800 dark:bg-amber-950/40 dark:text-amber-300"
+                    >
+                      {{ countDocActions(app) }} Doc Request(s)
+                    </span>
                   </div>
                 </td>
 
-                <!-- Milestone Fees ($200, $250, $850) -->
+                <!-- Milestone Fees (₦100k, $250, $850) -->
                 <td class="px-5 py-4">
                   <div class="flex flex-col gap-1 text-[11px]">
                     <div class="flex items-center gap-1.5">
-                      <span class="font-semibold text-gray-500">Initial ($200):</span>
+                      <span class="font-semibold text-gray-500">Initial (₦100k):</span>
                       <span :class="app.initial_fee_status === 'paid' ? 'text-emerald-600 font-bold' : 'text-amber-600'">
                         {{ app.initial_fee_status === 'paid' ? '✓ Paid' : 'Pending' }}
                       </span>
@@ -300,12 +306,13 @@
             </div>
 
             <div>
-              <label class="block text-sm sm:text-base font-bold text-gray-800 dark:text-gray-100 mb-1.5">Personalized Guidance Note to Student (Visible on Student Portal)</label>
+              <label class="block text-sm sm:text-base font-bold text-gray-800 dark:text-gray-100 mb-0.5">Comment</label>
+              <p class="text-xs text-blue-700 dark:text-blue-300 mb-1.5">This comment will be visible on the student dashboard.</p>
               <textarea
                 v-model="statusForm.agent_notes_to_student"
                 rows="3"
                 class="w-full rounded-xl border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 p-3.5 text-sm sm:text-base leading-relaxed text-gray-800 dark:text-white placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500"
-                placeholder="e.g. Your documents have passed screening. We have prepared applications for 3 top universities in Shanghai and Beijing..."
+                placeholder="Sample: We have shortlisted 4 premier science and technology universities for your portfolio. We are currently packaging your application for formal submission."
               ></textarea>
             </div>
 
@@ -378,12 +385,12 @@
 
         <!-- 3. Payment Milestones Management -->
         <div class="rounded-2xl border border-gray-200 dark:border-gray-800 bg-gray-50/50 dark:bg-gray-800/20 p-5 space-y-4">
-          <h4 class="font-bold text-gray-800 dark:text-white text-base">Payment Milestones ($1,300 Total Agency Service Fee)</h4>
+          <h4 class="font-bold text-gray-800 dark:text-white text-base">Payment Milestones</h4>
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs">
             <!-- Milestone 1 -->
             <div class="p-3.5 rounded-xl bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 space-y-2">
               <div class="flex justify-between items-center">
-                <span class="font-bold text-gray-800 dark:text-white">Initial Fee ($200)</span>
+                <span class="font-bold text-gray-800 dark:text-white">Initial Fee (₦100,000)</span>
                 <span :class="selectedApp.initial_fee_status === 'paid' ? 'text-emerald-600 font-bold' : 'text-amber-600 font-semibold'">
                   {{ selectedApp.initial_fee_status }}
                 </span>
@@ -436,129 +443,199 @@
           </div>
         </div>
 
-        <!-- 4. Uploaded Requirements & Documents (9 Requirements) -->
+        <!-- 4. Uploaded Requirements & Documents (10 Requirements) -->
         <div class="rounded-2xl border border-gray-200 dark:border-gray-800 p-5 space-y-3">
           <h4 class="font-bold text-gray-800 dark:text-white text-base">Submitted Academic Documents</h4>
           <div class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3 text-xs">
-            <!-- 1. Passport or NIN -->
-            <div v-if="selectedApp.passport_status === 'in_progress_or_unavailable'" class="p-3 rounded-xl bg-blue-50/80 dark:bg-blue-950/40 border border-blue-200 dark:border-blue-900/50 flex items-center justify-between">
-              <div>
-                <div class="flex items-center gap-1.5">
-                  <p class="font-bold text-gray-800 dark:text-white">1. NIN Slip / NIMC</p>
-                  <span class="text-[9px] bg-blue-200 text-blue-800 dark:bg-blue-900 dark:text-blue-200 px-1.5 py-0.2 rounded font-bold">NIN Used</span>
-                </div>
-                <span class="text-[10px] text-blue-700 dark:text-blue-300 font-mono font-bold">NIN: {{ selectedApp.nin_number || 'Awaiting' }}</span>
-              </div>
-              <a v-if="selectedApp.nin_slip_path" :href="'/storage/' + selectedApp.nin_slip_path" target="_blank" class="text-brand-600 font-bold hover:underline">
-                View &darr;
-              </a>
-              <span v-else class="text-gray-400">None</span>
-            </div>
-            <div v-else class="p-3 rounded-xl bg-gray-50 dark:bg-gray-800/60 flex items-center justify-between">
-              <div>
-                <p class="font-bold text-gray-800 dark:text-white">1. Passport Data Page</p>
+            <!-- 1. Passport -->
+            <div class="p-3 rounded-xl bg-gray-50 dark:bg-gray-800/60 flex items-center justify-between gap-2">
+              <div class="min-w-0">
+                <p class="font-bold text-gray-800 dark:text-white truncate">1. Passport Data Page</p>
                 <span class="text-[10px] text-gray-400">No: {{ selectedApp.passport_number || 'Awaiting' }}</span>
+                <span v-if="latestDocStatus('passport_data_page')" :class="docStatusBadgeClass(latestDocStatus('passport_data_page'))" class="ml-1 inline-block px-1.5 py-0.2 rounded text-[9px] font-bold">
+                  {{ formatDocStatus(latestDocStatus('passport_data_page')) }}
+                </span>
               </div>
-              <a v-if="selectedApp.passport_data_page_path" :href="'/storage/' + selectedApp.passport_data_page_path" target="_blank" class="text-brand-600 font-bold hover:underline">
-                View &darr;
-              </a>
-              <span v-else class="text-gray-400">None</span>
+              <div class="flex items-center gap-2 shrink-0">
+                <a v-if="selectedApp.passport_data_page_path" :href="'/storage/' + selectedApp.passport_data_page_path" target="_blank" class="text-brand-600 font-bold hover:underline">
+                  View &darr;
+                </a>
+                <span v-else class="text-gray-400">None</span>
+                <button type="button" @click="prefillDocAction('passport_data_page', !!selectedApp.passport_data_page_path)" class="px-2 py-0.5 rounded bg-amber-100 text-amber-800 hover:bg-amber-200 text-[10px] font-bold">
+                  {{ selectedApp.passport_data_page_path ? 'Reject' : 'Request' }}
+                </button>
+              </div>
             </div>
 
             <!-- 2. Academic Cert -->
-            <div class="p-3 rounded-xl bg-gray-50 dark:bg-gray-800/60 flex items-center justify-between">
-              <div>
-                <p class="font-bold text-gray-800 dark:text-white">2. Academic Certificate</p>
+            <div class="p-3 rounded-xl bg-gray-50 dark:bg-gray-800/60 flex items-center justify-between gap-2">
+              <div class="min-w-0">
+                <p class="font-bold text-gray-800 dark:text-white truncate">2. Academic Certificate</p>
                 <span class="text-[10px] text-gray-400">Grad: {{ selectedApp.graduation_year || '-' }}</span>
+                <span v-if="latestDocStatus('academic_certificate')" :class="docStatusBadgeClass(latestDocStatus('academic_certificate'))" class="ml-1 inline-block px-1.5 py-0.2 rounded text-[9px] font-bold">
+                  {{ formatDocStatus(latestDocStatus('academic_certificate')) }}
+                </span>
               </div>
-              <a v-if="selectedApp.academic_certificate_path" :href="'/storage/' + selectedApp.academic_certificate_path" target="_blank" class="text-brand-600 font-bold hover:underline">
-                View &darr;
-              </a>
-              <span v-else class="text-gray-400">None</span>
+              <div class="flex items-center gap-2 shrink-0">
+                <a v-if="selectedApp.academic_certificate_path" :href="'/storage/' + selectedApp.academic_certificate_path" target="_blank" class="text-brand-600 font-bold hover:underline">
+                  View &darr;
+                </a>
+                <span v-else class="text-gray-400">None</span>
+                <button type="button" @click="prefillDocAction('academic_certificate', !!selectedApp.academic_certificate_path)" class="px-2 py-0.5 rounded bg-amber-100 text-amber-800 hover:bg-amber-200 text-[10px] font-bold">
+                  {{ selectedApp.academic_certificate_path ? 'Reject' : 'Request' }}
+                </button>
+              </div>
             </div>
 
             <!-- 3. Transcript -->
-            <div class="p-3 rounded-xl bg-gray-50 dark:bg-gray-800/60 flex items-center justify-between">
-              <div>
-                <p class="font-bold text-gray-800 dark:text-white">3. Academic Transcript</p>
+            <div class="p-3 rounded-xl bg-gray-50 dark:bg-gray-800/60 flex items-center justify-between gap-2">
+              <div class="min-w-0">
+                <p class="font-bold text-gray-800 dark:text-white truncate">3. Academic Transcript</p>
                 <span class="text-[10px] text-gray-400">GPA: {{ selectedApp.gpa_or_grade || '-' }}</span>
+                <span v-if="latestDocStatus('academic_transcript')" :class="docStatusBadgeClass(latestDocStatus('academic_transcript'))" class="ml-1 inline-block px-1.5 py-0.2 rounded text-[9px] font-bold">
+                  {{ formatDocStatus(latestDocStatus('academic_transcript')) }}
+                </span>
               </div>
-              <a v-if="selectedApp.academic_transcript_path" :href="'/storage/' + selectedApp.academic_transcript_path" target="_blank" class="text-brand-600 font-bold hover:underline">
-                View &darr;
-              </a>
-              <span v-else class="text-gray-400">None</span>
+              <div class="flex items-center gap-2 shrink-0">
+                <a v-if="selectedApp.academic_transcript_path" :href="'/storage/' + selectedApp.academic_transcript_path" target="_blank" class="text-brand-600 font-bold hover:underline">
+                  View &darr;
+                </a>
+                <span v-else class="text-gray-400">None</span>
+                <button type="button" @click="prefillDocAction('academic_transcript', !!selectedApp.academic_transcript_path)" class="px-2 py-0.5 rounded bg-amber-100 text-amber-800 hover:bg-amber-200 text-[10px] font-bold">
+                  {{ selectedApp.academic_transcript_path ? 'Reject' : 'Request' }}
+                </button>
+              </div>
             </div>
 
             <!-- 4. CV -->
-            <div class="p-3 rounded-xl bg-gray-50 dark:bg-gray-800/60 flex items-center justify-between">
-              <div>
-                <p class="font-bold text-gray-800 dark:text-white">4. Updated CV</p>
+            <div class="p-3 rounded-xl bg-gray-50 dark:bg-gray-800/60 flex items-center justify-between gap-2">
+              <div class="min-w-0">
+                <p class="font-bold text-gray-800 dark:text-white truncate">4. Updated CV</p>
+                <span v-if="latestDocStatus('cv')" :class="docStatusBadgeClass(latestDocStatus('cv'))" class="inline-block px-1.5 py-0.2 rounded text-[9px] font-bold">
+                  {{ formatDocStatus(latestDocStatus('cv')) }}
+                </span>
               </div>
-              <a v-if="selectedApp.cv_path" :href="'/storage/' + selectedApp.cv_path" target="_blank" class="text-brand-600 font-bold hover:underline">
-                View &darr;
-              </a>
-              <span v-else class="text-gray-400">None</span>
+              <div class="flex items-center gap-2 shrink-0">
+                <a v-if="selectedApp.cv_path" :href="'/storage/' + selectedApp.cv_path" target="_blank" class="text-brand-600 font-bold hover:underline">
+                  View &darr;
+                </a>
+                <span v-else class="text-gray-400">None</span>
+                <button type="button" @click="prefillDocAction('cv', !!selectedApp.cv_path)" class="px-2 py-0.5 rounded bg-amber-100 text-amber-800 hover:bg-amber-200 text-[10px] font-bold">
+                  {{ selectedApp.cv_path ? 'Reject' : 'Request' }}
+                </button>
+              </div>
             </div>
 
             <!-- 5. Study Plan -->
-            <div class="p-3 rounded-xl bg-gray-50 dark:bg-gray-800/60 flex items-center justify-between">
-              <div>
-                <p class="font-bold text-gray-800 dark:text-white">5. Study Plan</p>
+            <div class="p-3 rounded-xl bg-gray-50 dark:bg-gray-800/60 flex items-center justify-between gap-2">
+              <div class="min-w-0">
+                <p class="font-bold text-gray-800 dark:text-white truncate">5. Study Plan</p>
+                <span v-if="latestDocStatus('study_plan_file')" :class="docStatusBadgeClass(latestDocStatus('study_plan_file'))" class="inline-block px-1.5 py-0.2 rounded text-[9px] font-bold">
+                  {{ formatDocStatus(latestDocStatus('study_plan_file')) }}
+                </span>
               </div>
-              <a v-if="selectedApp.study_plan_path" :href="'/storage/' + selectedApp.study_plan_path" target="_blank" class="text-brand-600 font-bold hover:underline">
-                View &darr;
-              </a>
-              <span v-else-if="selectedApp.study_plan_text" class="text-brand-600 font-semibold cursor-pointer" @click="showText(selectedApp.study_plan_text)">
-                Read Text
-              </span>
-              <span v-else class="text-gray-400">None</span>
+              <div class="flex items-center gap-2 shrink-0">
+                <a v-if="selectedApp.study_plan_path" :href="'/storage/' + selectedApp.study_plan_path" target="_blank" class="text-brand-600 font-bold hover:underline">
+                  View &darr;
+                </a>
+                <span v-else-if="selectedApp.study_plan_text" class="text-brand-600 font-semibold cursor-pointer" @click="showText(selectedApp.study_plan_text)">
+                  Read Text
+                </span>
+                <span v-else class="text-gray-400">None</span>
+                <button type="button" @click="prefillDocAction('study_plan_file', !!selectedApp.study_plan_path)" class="px-2 py-0.5 rounded bg-amber-100 text-amber-800 hover:bg-amber-200 text-[10px] font-bold">
+                  {{ selectedApp.study_plan_path ? 'Reject' : 'Request' }}
+                </button>
+              </div>
             </div>
 
             <!-- 6. Photo -->
-            <div class="p-3 rounded-xl bg-gray-50 dark:bg-gray-800/60 flex items-center justify-between">
-              <div>
-                <p class="font-bold text-gray-800 dark:text-white">6. Passport Photo</p>
+            <div class="p-3 rounded-xl bg-gray-50 dark:bg-gray-800/60 flex items-center justify-between gap-2">
+              <div class="min-w-0">
+                <p class="font-bold text-gray-800 dark:text-white truncate">6. Passport Photo</p>
+                <span v-if="latestDocStatus('passport_photo')" :class="docStatusBadgeClass(latestDocStatus('passport_photo'))" class="inline-block px-1.5 py-0.2 rounded text-[9px] font-bold">
+                  {{ formatDocStatus(latestDocStatus('passport_photo')) }}
+                </span>
               </div>
-              <a v-if="selectedApp.passport_photo_path" :href="'/storage/' + selectedApp.passport_photo_path" target="_blank" class="text-brand-600 font-bold hover:underline">
-                View &darr;
-              </a>
-              <span v-else class="text-gray-400">None</span>
+              <div class="flex items-center gap-2 shrink-0">
+                <a v-if="selectedApp.passport_photo_path" :href="'/storage/' + selectedApp.passport_photo_path" target="_blank" class="text-brand-600 font-bold hover:underline">
+                  View &darr;
+                </a>
+                <span v-else class="text-gray-400">None</span>
+                <button type="button" @click="prefillDocAction('passport_photo', !!selectedApp.passport_photo_path)" class="px-2 py-0.5 rounded bg-amber-100 text-amber-800 hover:bg-amber-200 text-[10px] font-bold">
+                  {{ selectedApp.passport_photo_path ? 'Reject' : 'Request' }}
+                </button>
+              </div>
             </div>
 
             <!-- 7. Recommendations -->
-            <div class="p-3 rounded-xl bg-gray-50 dark:bg-gray-800/60 flex items-center justify-between">
-              <div>
-                <p class="font-bold text-gray-800 dark:text-white">7. Recommendations</p>
+            <div class="p-3 rounded-xl bg-gray-50 dark:bg-gray-800/60 flex items-center justify-between gap-2">
+              <div class="min-w-0">
+                <p class="font-bold text-gray-800 dark:text-white truncate">7. Recommendations</p>
+                <span v-if="latestDocStatus('recommendation_letters')" :class="docStatusBadgeClass(latestDocStatus('recommendation_letters'))" class="inline-block px-1.5 py-0.2 rounded text-[9px] font-bold">
+                  {{ formatDocStatus(latestDocStatus('recommendation_letters')) }}
+                </span>
               </div>
-              <div v-if="selectedApp.recommendation_letters_paths && selectedApp.recommendation_letters_paths.length">
-                <a
-                  v-for="(path, i) in selectedApp.recommendation_letters_paths"
-                  :key="i"
-                  :href="'/storage/' + path"
-                  target="_blank"
-                  class="text-brand-600 font-bold hover:underline mr-1"
-                >
-                  [{{ i+1 }}]
-                </a>
+              <div class="flex items-center gap-2 shrink-0">
+                <div v-if="selectedApp.recommendation_letters_paths && selectedApp.recommendation_letters_paths.length">
+                  <a
+                    v-for="(path, i) in selectedApp.recommendation_letters_paths"
+                    :key="i"
+                    :href="'/storage/' + path"
+                    target="_blank"
+                    class="text-brand-600 font-bold hover:underline mr-1"
+                  >
+                    [{{ i+1 }}]
+                  </a>
+                </div>
+                <span v-else class="text-gray-400">None</span>
+                <button type="button" @click="prefillDocAction('recommendation_letters', !!(selectedApp.recommendation_letters_paths && selectedApp.recommendation_letters_paths.length))" class="px-2 py-0.5 rounded bg-amber-100 text-amber-800 hover:bg-amber-200 text-[10px] font-bold">
+                  {{ (selectedApp.recommendation_letters_paths && selectedApp.recommendation_letters_paths.length) ? 'Reject' : 'Request' }}
+                </button>
               </div>
-              <span v-else class="text-gray-400">None</span>
             </div>
 
             <!-- 8. Physical Exam -->
-            <div class="p-3 rounded-xl bg-gray-50 dark:bg-gray-800/60 flex items-center justify-between">
-              <div>
-                <p class="font-bold text-gray-800 dark:text-white">8. Physical Exam</p>
+            <div class="p-3 rounded-xl bg-gray-50 dark:bg-gray-800/60 flex items-center justify-between gap-2">
+              <div class="min-w-0">
+                <p class="font-bold text-gray-800 dark:text-white truncate">8. Physical Exam</p>
+                <span v-if="latestDocStatus('physical_exam')" :class="docStatusBadgeClass(latestDocStatus('physical_exam'))" class="inline-block px-1.5 py-0.2 rounded text-[9px] font-bold">
+                  {{ formatDocStatus(latestDocStatus('physical_exam')) }}
+                </span>
               </div>
-              <a v-if="selectedApp.physical_exam_path" :href="'/storage/' + selectedApp.physical_exam_path" target="_blank" class="text-brand-600 font-bold hover:underline">
-                View &darr;
-              </a>
-              <span v-else class="text-gray-400">None</span>
+              <div class="flex items-center gap-2 shrink-0">
+                <a v-if="selectedApp.physical_exam_path" :href="'/storage/' + selectedApp.physical_exam_path" target="_blank" class="text-brand-600 font-bold hover:underline">
+                  View &darr;
+                </a>
+                <span v-else class="text-gray-400">None</span>
+                <button type="button" @click="prefillDocAction('physical_exam', !!selectedApp.physical_exam_path)" class="px-2 py-0.5 rounded bg-amber-100 text-amber-800 hover:bg-amber-200 text-[10px] font-bold">
+                  {{ selectedApp.physical_exam_path ? 'Reject' : 'Request' }}
+                </button>
+              </div>
             </div>
 
-            <!-- 9. Video -->
-            <div class="p-3 rounded-xl bg-gray-50 dark:bg-gray-800/60 flex items-center justify-between">
+            <!-- 9. Police Character Certificate -->
+            <div class="p-3 rounded-xl bg-gray-50 dark:bg-gray-800/60 flex items-center justify-between gap-2">
+              <div class="min-w-0">
+                <p class="font-bold text-gray-800 dark:text-white truncate">9. Police Character</p>
+                <span v-if="latestDocStatus('police_character_certificate')" :class="docStatusBadgeClass(latestDocStatus('police_character_certificate'))" class="inline-block px-1.5 py-0.2 rounded text-[9px] font-bold">
+                  {{ formatDocStatus(latestDocStatus('police_character_certificate')) }}
+                </span>
+              </div>
+              <div class="flex items-center gap-2 shrink-0">
+                <a v-if="selectedApp.police_character_certificate_path" :href="'/storage/' + selectedApp.police_character_certificate_path" target="_blank" class="text-brand-600 font-bold hover:underline">
+                  View &darr;
+                </a>
+                <span v-else class="text-gray-400">None</span>
+                <button type="button" @click="prefillDocAction('police_character_certificate', !!selectedApp.police_character_certificate_path)" class="px-2 py-0.5 rounded bg-amber-100 text-amber-800 hover:bg-amber-200 text-[10px] font-bold">
+                  {{ selectedApp.police_character_certificate_path ? 'Reject' : 'Request' }}
+                </button>
+              </div>
+            </div>
+
+            <!-- 10. Video -->
+            <div class="p-3 rounded-xl bg-gray-50 dark:bg-gray-800/60 flex items-center justify-between gap-2">
               <div>
-                <p class="font-bold text-gray-800 dark:text-white">9. Intro Video</p>
+                <p class="font-bold text-gray-800 dark:text-white">10. Intro Video</p>
               </div>
               <a v-if="selectedApp.intro_video_path" :href="'/storage/' + selectedApp.intro_video_path" target="_blank" class="text-brand-600 font-bold hover:underline">
                 Play &darr;
@@ -567,6 +644,128 @@
                 Open URL
               </a>
               <span v-else class="text-gray-400">None</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 5. Document Requests & Rejections (Visible to Student & Agent) -->
+        <div ref="docRequestSection" class="rounded-2xl border border-amber-200 dark:border-amber-900/60 bg-amber-50/40 dark:bg-amber-950/10 p-5 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h4 class="font-bold text-gray-900 dark:text-white text-base">Document Requests &amp; Rejections</h4>
+              <p class="text-xs text-gray-500">Reject a submitted document or request a new document from the student. Both you and the student will see all items and uploads here.</p>
+            </div>
+          </div>
+
+          <form @submit.prevent="submitDocumentRequest" class="grid grid-cols-1 sm:grid-cols-2 gap-3 bg-white dark:bg-gray-900 p-4 rounded-xl border border-gray-200 dark:border-gray-800">
+            <div>
+              <label class="block text-xs font-bold text-gray-700 dark:text-gray-300 mb-1">Action Type</label>
+              <select v-model="docRequestForm.request_type" class="w-full rounded-xl border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 px-3 py-2 text-xs font-semibold text-gray-800 dark:text-white">
+                <option value="request">Request New / Missing Document</option>
+                <option value="rejection">Reject Submitted Document (Re-upload)</option>
+              </select>
+            </div>
+
+            <div>
+              <label class="block text-xs font-bold text-gray-700 dark:text-gray-300 mb-1">Document</label>
+              <select v-model="docRequestForm.document_key" @change="onDocKeyChange" class="w-full rounded-xl border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 px-3 py-2 text-xs font-semibold text-gray-800 dark:text-white">
+                <option v-for="(cfg, key) in documentTypes" :key="key" :value="key">{{ cfg.label }}</option>
+                <option value="custom">Custom / Other Document</option>
+              </select>
+            </div>
+
+            <div class="sm:col-span-2">
+              <label class="block text-xs font-bold text-gray-700 dark:text-gray-300 mb-1">Document Title</label>
+              <input
+                type="text"
+                v-model="docRequestForm.document_label"
+                required
+                placeholder="e.g. Police Character Certificate or Notarized Birth Certificate"
+                class="w-full rounded-xl border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 px-3 py-2 text-xs text-gray-800 dark:text-white"
+              />
+            </div>
+
+            <div class="sm:col-span-2">
+              <label class="block text-xs font-bold text-gray-700 dark:text-gray-300 mb-1">Reason / Instructions (Visible to Student)</label>
+              <textarea
+                v-model="docRequestForm.agent_note"
+                rows="2"
+                required
+                placeholder="e.g. The uploaded passport scan is blurry. Please upload a clearer colour copy showing all corners."
+                class="w-full rounded-xl border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 px-3 py-2 text-xs text-gray-800 dark:text-white"
+              ></textarea>
+            </div>
+
+            <div class="sm:col-span-2 flex justify-end">
+              <button
+                type="submit"
+                :disabled="docRequestProcessing"
+                class="rounded-xl bg-amber-600 px-4 py-2 text-xs font-bold text-white hover:bg-amber-700 transition"
+              >
+                {{ docRequestProcessing ? 'Sending...' : (docRequestForm.request_type === 'rejection' ? 'Reject & Request Re-upload' : 'Send Document Request') }}
+              </button>
+            </div>
+          </form>
+
+          <!-- Document Request History -->
+          <div v-if="selectedApp.document_requests && selectedApp.document_requests.length" class="space-y-2.5">
+            <div
+              v-for="req in selectedApp.document_requests"
+              :key="req.id"
+              class="p-3.5 rounded-xl bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-800 space-y-2 text-xs"
+            >
+              <div class="flex flex-wrap items-center justify-between gap-2">
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="font-bold text-gray-900 dark:text-white">{{ req.document_label }}</span>
+                  <span
+                    :class="req.request_type === 'rejection' ? 'bg-red-100 text-red-700 dark:bg-red-950/60 dark:text-red-300' : 'bg-indigo-100 text-indigo-700 dark:bg-indigo-950/60 dark:text-indigo-300'"
+                    class="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase"
+                  >
+                    {{ req.request_type === 'rejection' ? 'Rejected' : 'Requested' }}
+                  </span>
+                  <span :class="docStatusBadgeClass(req.status)" class="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase">
+                    {{ formatDocStatus(req.status) }}
+                  </span>
+                </div>
+                <span class="text-[11px] text-gray-400">{{ formatDate(req.created_at) }}</span>
+              </div>
+
+              <p class="text-gray-600 dark:text-gray-300 bg-gray-50 dark:bg-gray-800/60 p-2.5 rounded-lg">
+                <strong class="text-gray-800 dark:text-white">Note:</strong> {{ req.agent_note }}
+              </p>
+
+              <div v-if="req.file_path" class="flex flex-wrap items-center justify-between gap-2 pt-1">
+                <a :href="'/storage/' + req.file_path" target="_blank" class="inline-flex items-center gap-1 text-brand-600 font-bold hover:underline">
+                  View Student Uploaded Document &darr;
+                </a>
+                <span v-if="req.student_note" class="text-[11px] text-gray-500">Student note: "{{ req.student_note }}"</span>
+              </div>
+
+              <div class="flex flex-wrap items-center justify-end gap-2 pt-2 border-t border-gray-100 dark:border-gray-800">
+                <button
+                  v-if="req.file_path && req.status !== 'approved'"
+                  type="button"
+                  @click="updateDocRequestStatus(req, 'approved')"
+                  class="px-3 py-1 rounded-lg bg-emerald-600 text-white font-bold hover:bg-emerald-700 text-[11px]"
+                >
+                  Approve
+                </button>
+                <button
+                  v-if="req.status !== 'rejected'"
+                  type="button"
+                  @click="updateDocRequestStatus(req, 'rejected')"
+                  class="px-3 py-1 rounded-lg bg-red-50 text-red-600 hover:bg-red-100 font-bold text-[11px]"
+                >
+                  Reject
+                </button>
+                <button
+                  type="button"
+                  @click="deleteDocRequest(req)"
+                  class="px-3 py-1 rounded-lg bg-gray-100 text-gray-600 hover:bg-gray-200 dark:bg-gray-800 dark:text-gray-300 font-bold text-[11px]"
+                >
+                  Delete
+                </button>
+              </div>
             </div>
           </div>
         </div>
@@ -605,7 +804,7 @@
 </template>
 
 <script setup>
-import { ref, reactive } from 'vue';
+import { ref, reactive, watch } from 'vue';
 import { Head, router } from '@inertiajs/vue3';
 import AdminLayout from '@/components/layout/AdminLayout.vue';
 
@@ -614,6 +813,10 @@ const props = defineProps({
   stats: Array,
   agents: Array,
   stages: Object,
+  documentTypes: {
+    type: Object,
+    default: () => ({}),
+  },
   currentUser: Object,
   filters: Object,
 });
@@ -624,6 +827,8 @@ const selectedStage = ref(props.filters.stage || '');
 const isModalOpen = ref(false);
 const selectedApp = ref(null);
 const statusProcessing = ref(false);
+const docRequestProcessing = ref(false);
+const docRequestSection = ref(null);
 
 const statusForm = reactive({
   stage: 1,
@@ -631,6 +836,26 @@ const statusForm = reactive({
   agent_notes_to_student: '',
   internal_notes: '',
 });
+
+const docRequestForm = reactive({
+  request_type: 'request',
+  document_key: 'police_character_certificate',
+  document_label: 'Police Character Certificate',
+  agent_note: '',
+});
+
+watch(
+  () => props.applications,
+  (newApps) => {
+    if (selectedApp.value && Array.isArray(newApps)) {
+      const updated = newApps.find((a) => a.id === selectedApp.value.id);
+      if (updated) {
+        selectedApp.value = updated;
+      }
+    }
+  },
+  { deep: true }
+);
 
 const universityList = ref([]);
 const admissionFile = ref(null);
@@ -730,6 +955,92 @@ function submitDecisionDocs() {
   }
 
   router.post(`/admin/scholarships/${selectedApp.value.id}/decision-documents`, formData);
+}
+
+function onDocKeyChange() {
+  if (docRequestForm.document_key === 'custom') {
+    docRequestForm.document_label = '';
+  } else if (props.documentTypes && props.documentTypes[docRequestForm.document_key]) {
+    docRequestForm.document_label = props.documentTypes[docRequestForm.document_key].label;
+  }
+}
+
+function prefillDocAction(docKey, isUploaded) {
+  docRequestForm.request_type = isUploaded ? 'rejection' : 'request';
+  docRequestForm.document_key = docKey;
+  onDocKeyChange();
+  docRequestForm.agent_note = '';
+  if (docRequestSection.value) {
+    docRequestSection.value.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+}
+
+function submitDocumentRequest() {
+  if (!selectedApp.value) return;
+  docRequestProcessing.value = true;
+  router.post(
+    `/admin/scholarships/${selectedApp.value.id}/document-requests`,
+    docRequestForm,
+    {
+      preserveScroll: true,
+      onSuccess: () => {
+        docRequestProcessing.value = false;
+        docRequestForm.agent_note = '';
+      },
+      onError: () => {
+        docRequestProcessing.value = false;
+      },
+    }
+  );
+}
+
+function updateDocRequestStatus(req, newStatus) {
+  if (!selectedApp.value) return;
+  let note = undefined;
+  if (newStatus === 'rejected') {
+    const reason = prompt('Please enter a reason for rejecting this uploaded document:', req.agent_note || '');
+    if (reason === null) return;
+    note = reason;
+  }
+  router.patch(
+    `/admin/scholarships/${selectedApp.value.id}/document-requests/${req.id}`,
+    { status: newStatus, agent_note: note },
+    { preserveScroll: true }
+  );
+}
+
+function deleteDocRequest(req) {
+  if (!selectedApp.value) return;
+  if (!confirm(`Remove document request "${req.document_label}"?`)) return;
+  router.delete(`/admin/scholarships/${selectedApp.value.id}/document-requests/${req.id}`, {
+    preserveScroll: true,
+  });
+}
+
+function countDocActions(app) {
+  if (!app || !Array.isArray(app.document_requests)) return 0;
+  return app.document_requests.filter((r) => ['pending', 'rejected', 'uploaded'].includes(r.status)).length;
+}
+
+function latestDocStatus(docKey) {
+  if (!selectedApp.value || !Array.isArray(selectedApp.value.document_requests)) return null;
+  const found = selectedApp.value.document_requests.find((r) => r.document_key === docKey);
+  return found ? found.status : null;
+}
+
+function formatDocStatus(status) {
+  if (status === 'pending') return 'Upload Pending';
+  if (status === 'uploaded') return 'Re-uploaded';
+  if (status === 'approved') return 'Approved';
+  if (status === 'rejected') return 'Rejected';
+  return status || '';
+}
+
+function docStatusBadgeClass(status) {
+  if (status === 'approved') return 'bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300';
+  if (status === 'uploaded') return 'bg-blue-100 text-blue-700 dark:bg-blue-950/60 dark:text-blue-300';
+  if (status === 'rejected') return 'bg-red-100 text-red-700 dark:bg-red-950/60 dark:text-red-300';
+  return 'bg-amber-100 text-amber-800 dark:bg-amber-950/60 dark:text-amber-300';
 }
 
 function showText(text) {

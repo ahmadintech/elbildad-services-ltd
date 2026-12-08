@@ -69,6 +69,8 @@ return [
 
     'scholarship' => [
         'usd_ngn_rate' => (float) env('SCHOLARSHIP_USD_NGN_RATE', 1600),
+        'usd_to_ngn_rate' => (float) env('SCHOLARSHIP_USD_NGN_RATE', 1600),
+        'initial_fee_ngn' => (float) env('SCHOLARSHIP_INITIAL_FEE_NGN', 100000),
         'initial_fee_usd' => (float) env('SCHOLARSHIP_INITIAL_FEE_USD', 200),
         'deposit_fee_usd' => (float) env('SCHOLARSHIP_DEPOSIT_FEE_USD', 250),
         'final_fee_usd' => (float) env('SCHOLARSHIP_FINAL_FEE_USD', 850),
