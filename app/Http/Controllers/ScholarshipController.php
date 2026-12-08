@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Mail\ScholarshipApplicationReceivedEmail;
 use App\Mail\ScholarshipPaymentConfirmedEmail;
+use App\Mail\WelcomeUserEmail;
 use App\Models\ScholarshipApplication;
 use App\Models\ScholarshipDocumentRequest;
 use App\Models\Transaction;
@@ -203,21 +204,36 @@ class ScholarshipController extends Controller
         $data['stage'] = 1; // Online Registration completed, proceeding to Stage 2 payment
         $data['status'] = 'initial_fee_pending';
 
-        // Link with logged in user or associate/create customer account for applicant
-        if (auth()->check()) {
-            $data['user_id'] = auth()->id();
+        // Link with logged in customer or associate/create customer account for applicant
+        $authUser = auth()->user();
+        if ($authUser && $authUser->hasRole('customer')) {
+            $data['user_id'] = $authUser->id;
         } else {
-            $user = User::where('email', $data['email'])->first();
+            $user = User::withTrashed()->where('email', $data['email'])->first();
+            if ($user && $user->trashed()) {
+                $user->restore();
+            }
+
             if ($user) {
                 $data['user_id'] = $user->id;
             } else {
+                $randomPassword = Str::random(10);
+                $whatsappTaken = !empty($data['whatsapp']) && User::withTrashed()->where('whatsapp_number', $data['whatsapp'])->exists();
+
                 $user = User::create([
                     'name' => $data['full_name'],
                     'email' => $data['email'],
-                    'password' => bcrypt(Str::random(16)),
+                    'whatsapp_number' => $whatsappTaken ? null : ($data['whatsapp'] ?? null),
+                    'password' => bcrypt($randomPassword),
                 ]);
                 $user->assignRole('customer');
                 $data['user_id'] = $user->id;
+
+                try {
+                    Mail::to($user->email)->send(new WelcomeUserEmail($user, $randomPassword));
+                } catch (\Exception $e) {
+                    Log::error('Failed to send welcome login email to scholarship student', ['error' => $e->getMessage()]);
+                }
             }
         }
 

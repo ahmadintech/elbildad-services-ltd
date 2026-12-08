@@ -135,7 +135,7 @@
             </div>
 
             <!-- Form -->
-            <form action="{{ route('scholarship.store') }}" method="POST" enctype="multipart/form-data" id="scholarshipForm">
+            <form action="{{ route('scholarship.store') }}" method="POST" enctype="multipart/form-data" id="scholarshipForm" novalidate>
                 @csrf
 
                 <!-- ================= STEP 1: Personal Information ================= -->
@@ -295,7 +295,7 @@
                                     <span class="text-xs font-bold text-emerald-700 dark:text-emerald-400 bg-emerald-100 dark:bg-emerald-900/60 px-2.5 py-0.5 rounded-full ml-1.5">Recommended for Master's &amp; PhD</span>
                                 </label>
                             </div>
-                            <input type="url" name="academic_publication_link" value="{{ old('academic_publication_link') }}" class="form-input" placeholder="e.g. https://doi.org/... or Google Scholar profile, conference paper, or university repository URL">
+                            <input type="url" name="academic_publication_link" id="publicationLinkInput" value="{{ old('academic_publication_link') }}" class="form-input" placeholder="e.g. https://doi.org/... or Google Scholar profile, conference paper, or university repository URL">
                             <span class="text-[11px] text-slate-500 dark:text-slate-400 mt-1.5 block">
                                 Provide links to your published journal articles, conference papers, undergraduate thesis, or Google Scholar profile. Highly advantageous for Master's and PhD scholarship admissions.
                             </span>
@@ -456,7 +456,7 @@
                         <!-- 10. Video Link -->
                         <div class="sm:col-span-2">
                             <label class="form-label font-bold text-slate-900 dark:text-white">10. Video Link (YouTube or Google Drive)</label>
-                            <input type="url" name="intro_video_url" value="{{ old('intro_video_url') }}" class="form-input" placeholder="https://youtube.com/... or Google Drive link">
+                            <input type="url" name="intro_video_url" id="introVideoUrlInput" value="{{ old('intro_video_url') }}" class="form-input" placeholder="https://youtube.com/... or Google Drive link">
                             <span class="text-[11px] text-slate-400 mt-1 block">Optional: 1–2 min self-introduction video in English hosted on YouTube or Google Drive (significantly strengthens scholarship selection chances).</span>
                         </div>
                     </div>
@@ -506,7 +506,7 @@
                             <svg class="w-4 h-4 text-blue-600" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clip-rule="evenodd"/></svg>
                             Stage 02 Notice: Initial Application Fee (₦100,000)
                         </p>
-                        <p>After clicking <strong>Submit Application</strong>, your tracking number will be generated and you will be directed to the secure payment checkout to complete the initial screening fee via Zainpay Card.</p>
+                        <p>After clicking <strong>Submit Application</strong>, your tracking number will be generated and you will be directed to the secure payment checkout to complete the initial screening fee.</p>
                     </div>
 
                     <!-- Terms Checkbox -->
@@ -522,7 +522,7 @@
                             &larr; Previous
                         </button>
                         <button type="submit" id="submitBtn" class="inline-flex items-center justify-center px-9 py-4 rounded-xl font-bold text-white bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 shadow-lg shadow-blue-500/20 transition transform hover:-translate-y-0.5 text-sm sm:text-base">
-                            <span id="btnText">Submit Application &amp; Proceed to Payment (₦100,000) &rarr;</span>
+                            <span id="btnText">Submit Application</span>
                             <svg id="btnSpinner" class="hidden animate-spin ml-2 h-5 w-5 text-white" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
                                 <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
                                 <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
@@ -954,83 +954,93 @@
         }
     });
 
+    function normalizeUrlInput(el) {
+        if (!el) return;
+        const val = (el.value || '').trim();
+        if (val && !/^https?:\/\//i.test(val)) {
+            el.value = 'https://' + val;
+        }
+    }
+
+    function syncTempFileRequirements() {
+        const fieldIds = {
+            passport_data_page: 'passportFile',
+            academic_certificate: 'certFile',
+            cv: 'cvFile',
+            passport_photo: 'photoFile'
+        };
+        Object.keys(fieldIds).forEach(f => {
+            const tempVal = document.getElementById('temp_' + f)?.value;
+            const fileInput = document.getElementById(fieldIds[f]);
+            if (tempVal && fileInput) {
+                fileInput.removeAttribute('required');
+            }
+        });
+    }
+
+    function validateStepFields(stepNum) {
+        if (stepNum === 1) {
+            const step1Ids = ['fullNameInput', 'emailInput', 'phoneInput', 'whatsappInput', 'passportNumberInput'];
+            for (const id of step1Ids) {
+                const el = document.getElementById(id);
+                if (el && !el.checkValidity()) {
+                    if (currentStep !== 1) showStep(1);
+                    el.reportValidity();
+                    return false;
+                }
+            }
+        }
+
+        if (stepNum === 2) {
+            const pubLink = document.getElementById('publicationLinkInput');
+            normalizeUrlInput(pubLink);
+            const step2Ids = ['academicLevel', 'desiredMajorInput', 'publicationLinkInput'];
+            for (const id of step2Ids) {
+                const el = document.getElementById(id);
+                if (el && !el.checkValidity()) {
+                    if (currentStep !== 2) showStep(2);
+                    el.reportValidity();
+                    return false;
+                }
+            }
+        }
+
+        if (stepNum === 3) {
+            syncTempFileRequirements();
+            const videoInput = document.getElementById('introVideoUrlInput');
+            normalizeUrlInput(videoInput);
+
+            const requiredDocs = [
+                { tempId: 'temp_passport_data_page', fileId: 'passportFile' },
+                { tempId: 'temp_academic_certificate', fileId: 'certFile' },
+                { tempId: 'temp_cv', fileId: 'cvFile' },
+                { tempId: 'temp_passport_photo', fileId: 'photoFile' }
+            ];
+
+            for (const doc of requiredDocs) {
+                const tempVal = document.getElementById(doc.tempId)?.value;
+                const fileEl = document.getElementById(doc.fileId);
+                if (!tempVal && fileEl && !fileEl.checkValidity()) {
+                    if (currentStep !== 3) showStep(3);
+                    fileEl.reportValidity();
+                    return false;
+                }
+            }
+
+            if (videoInput && !videoInput.checkValidity()) {
+                if (currentStep !== 3) showStep(3);
+                videoInput.reportValidity();
+                return false;
+            }
+        }
+
+        return true;
+    }
+
     function nextStep(target) {
-        // Validation for step 1
-        if (currentStep === 1) {
-            const name = document.getElementById('fullNameInput');
-            const email = document.getElementById('emailInput');
-            const phone = document.getElementById('phoneInput');
-            const whatsapp = document.getElementById('whatsappInput');
-            const passportNumber = document.getElementById('passportNumberInput');
-
-            if (name && !name.checkValidity()) {
-                name.reportValidity();
-                return;
-            }
-            if (email && !email.checkValidity()) {
-                email.reportValidity();
-                return;
-            }
-            if (phone && !phone.checkValidity()) {
-                phone.reportValidity();
-                return;
-            }
-            if (whatsapp && !whatsapp.checkValidity()) {
-                whatsapp.reportValidity();
-                return;
-            }
-            if (passportNumber && !passportNumber.checkValidity()) {
-                passportNumber.reportValidity();
-                return;
-            }
+        if (!validateStepFields(currentStep)) {
+            return;
         }
-
-        // Validation for step 2
-        if (currentStep === 2) {
-            const level = document.getElementById('academicLevel');
-            const major = document.getElementById('desiredMajorInput');
-
-            if (level && !level.checkValidity()) {
-                level.reportValidity();
-                return;
-            }
-            if (major && !major.checkValidity()) {
-                major.reportValidity();
-                return;
-            }
-        }
-
-        // Validation for step 3
-        if (currentStep === 3) {
-            const tempPassport = document.getElementById('temp_passport_data_page')?.value;
-            const tempCert = document.getElementById('temp_academic_certificate')?.value;
-            const tempCv = document.getElementById('temp_cv')?.value;
-            const tempPhoto = document.getElementById('temp_passport_photo')?.value;
-
-            const passport = document.getElementById('passportFile');
-            if (!tempPassport && passport && !passport.checkValidity()) {
-                passport.reportValidity();
-                return;
-            }
-
-            const cert = document.getElementById('certFile');
-            const cv = document.getElementById('cvFile');
-            const photo = document.getElementById('photoFile');
-
-            if (!tempCert && cert && !cert.checkValidity()) {
-                cert.reportValidity();
-                return;
-            }
-            if (!tempCv && cv && !cv.checkValidity()) {
-                cv.reportValidity();
-                return;
-            }
-            if (!tempPhoto && photo && !photo.checkValidity()) {
-                photo.reportValidity();
-                return;
-            }
-        }
-
         showStep(target);
     }
 
@@ -1077,6 +1087,11 @@
     });
 
     document.getElementById('scholarshipForm').addEventListener('submit', function(e) {
+        if (!validateStepFields(1) || !validateStepFields(2) || !validateStepFields(3)) {
+            e.preventDefault();
+            return;
+        }
+
         const terms = document.getElementById('termsAccepted');
         if (terms && !terms.checked) {
             e.preventDefault();
@@ -1084,21 +1099,30 @@
             return;
         }
 
-        // Before submitting, remove required from any file inputs that have already been uploaded to temp storage
-        const tempFields = ['passport_data_page', 'academic_certificate', 'cv', 'passport_photo'];
-        const fieldIds = {
+        // Avoid re-uploading files that are already saved via temp_* tokens
+        const allTempMap = {
             passport_data_page: 'passportFile',
             academic_certificate: 'certFile',
+            academic_transcript: 'transcriptFile',
             cv: 'cvFile',
-            passport_photo: 'photoFile'
+            study_plan_file: 'studyPlanFile',
+            passport_photo: 'photoFile',
+            physical_exam: 'physicalExamFile',
+            police_character_certificate: 'policeCertFile'
         };
-        tempFields.forEach(f => {
+        Object.keys(allTempMap).forEach(f => {
             const tempVal = document.getElementById('temp_' + f)?.value;
-            if (tempVal) {
-                const fileInput = document.getElementById(fieldIds[f]);
-                if (fileInput) fileInput.removeAttribute('required');
+            const fileInput = document.getElementById(allTempMap[f]);
+            if (tempVal && fileInput) {
+                fileInput.removeAttribute('required');
+                try { fileInput.value = ''; } catch (err) {}
             }
         });
+        const tempRecs = document.getElementById('temp_recommendation_letters')?.value;
+        const recInput = document.getElementById('recLettersFile');
+        if (tempRecs && recInput) {
+            try { recInput.value = ''; } catch (err) {}
+        }
 
         // Clear local draft upon submission
         try {
@@ -1109,7 +1133,7 @@
         const text = document.getElementById('btnText');
         const spinner = document.getElementById('btnSpinner');
         btn.disabled = true;
-        text.innerText = 'Submitting Application & Finalizing Documents...';
+        text.innerText = 'Submitting Application...';
         spinner.classList.remove('hidden');
     });
 </script>
