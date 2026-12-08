@@ -3,6 +3,9 @@
 @section('title', 'Application Journey — ' . $application->application_no . ' | Elbildad Services')
 
 @section('content')
+@php
+    $isRejected = $application->status === 'rejected';
+@endphp
 <main class="pt-28 pb-20 bg-slate-50 dark:bg-darkmode min-h-screen">
     <div class="container mx-auto px-4 lg:max-w-screen-xl">
         <!-- Breadcrumb & Top Bar -->
@@ -19,15 +22,26 @@
             </div>
 
             <div class="flex items-center gap-3">
-                <span class="inline-flex items-center px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-blue-100 text-blue-800 dark:bg-blue-900/40 dark:text-blue-300">
-                    Stage {{ sprintf('%02d', $application->stage) }} of 12: {{ $application->stage_info['title'] ?? $application->status }}
-                </span>
+                @if($isRejected)
+                    <span class="inline-flex items-center px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-red-100 text-red-800 dark:bg-red-900/40 dark:text-red-300">
+                        Application Rejected (Stage {{ sprintf('%02d', $application->stage) }})
+                    </span>
+                @else
+                    <span class="inline-flex items-center px-4 py-2 rounded-xl text-xs sm:text-sm font-bold bg-blue-100 text-blue-800 dark:bg-blue-900/40 dark:text-blue-300">
+                        Stage {{ sprintf('%02d', $application->stage) }} of 12: {{ $application->stage_info['title'] ?? $application->status }}
+                    </span>
+                @endif
             </div>
         </div>
 
         @if(session('success'))
             <div class="mb-8 rounded-2xl bg-emerald-50 border border-emerald-200 p-5 text-sm text-emerald-800 font-medium">
                 {{ session('success') }}
+            </div>
+        @endif
+        @if(session('error'))
+            <div class="mb-8 rounded-2xl bg-red-50 border border-red-200 p-5 text-sm text-red-800 font-medium">
+                {{ session('error') }}
             </div>
         @endif
         @if(session('info'))
@@ -39,7 +53,16 @@
         <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
             <!-- Left Column: 12-Stage Visual Roadmap (2 cols on lg) -->
             <div class="lg:col-span-2 space-y-6">
-                <!-- Active Stage Alert Box -->
+                <!-- Active Stage / Rejection Alert Box -->
+                @if($isRejected)
+                <div class="bg-gradient-to-r from-red-600 to-rose-700 text-white rounded-3xl p-6 sm:p-8 shadow-lg relative overflow-hidden">
+                    <div class="relative z-10">
+                        <span class="text-xs font-bold uppercase tracking-wider text-red-200 block mb-1">Application Decision</span>
+                        <h2 class="text-2xl font-black mb-2">Application Rejected</h2>
+                        <p class="text-red-100 text-sm max-w-xl leading-relaxed">{{ $application->stage_info['description'] ?? 'Your scholarship application was not approved at this time.' }}</p>
+                    </div>
+                </div>
+                @else
                 <div class="bg-gradient-to-r from-blue-600 to-indigo-700 text-white rounded-3xl p-6 sm:p-8 shadow-lg relative overflow-hidden">
                     <div class="relative z-10">
                         <span class="text-xs font-bold uppercase tracking-wider text-blue-200 block mb-1">Current Milestone</span>
@@ -62,6 +85,7 @@
                         @endif
                     </div>
                 </div>
+                @endif
 
                 <!-- Document Requests & Rejections -->
                 @if($application->documentRequests->isNotEmpty())
@@ -157,6 +181,8 @@
                             <div class="absolute -left-6 sm:-left-8 top-0.5 w-6 h-6 sm:w-8 sm:h-8 rounded-full flex items-center justify-center font-bold text-xs
                                 @if($isPassed)
                                     bg-emerald-500 text-white shadow-md shadow-emerald-500/30
+                                @elseif($isCurrent && $isRejected)
+                                    bg-red-600 text-white ring-4 ring-red-100 dark:ring-red-900
                                 @elseif($isCurrent)
                                     bg-blue-600 text-white ring-4 ring-blue-100 dark:ring-blue-900 animate-pulse
                                 @else
@@ -165,6 +191,8 @@
                             ">
                                 @if($isPassed)
                                     ✓
+                                @elseif($isCurrent && $isRejected)
+                                    ✕
                                 @else
                                     {{ sprintf('%02d', $num) }}
                                 @endif
@@ -172,7 +200,9 @@
 
                             <!-- Stage Card -->
                             <div class="p-4 sm:p-5 rounded-2xl border transition
-                                @if($isCurrent)
+                                @if($isCurrent && $isRejected)
+                                    border-red-300 dark:border-red-800 bg-red-50/60 dark:bg-red-950/20 shadow-sm
+                                @elseif($isCurrent)
                                     border-blue-300 dark:border-blue-700 bg-blue-50/40 dark:bg-blue-950/20 shadow-sm
                                 @elseif($isPassed)
                                     border-emerald-100 dark:border-emerald-950/30 bg-emerald-50/20 dark:bg-emerald-950/10
@@ -186,15 +216,19 @@
                                     </h4>
                                     @if($isPassed)
                                         <span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-300">Completed</span>
+                                    @elseif($isCurrent && $isRejected)
+                                        <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-red-600 text-white">Rejected at Stage {{ sprintf('%02d', $num) }}</span>
                                     @elseif($isCurrent)
                                         <span class="text-[11px] font-bold px-2.5 py-0.5 rounded-full bg-blue-600 text-white">Active Stage</span>
+                                    @elseif($isRejected)
+                                        <span class="text-[11px] font-semibold text-slate-400">Not Reached</span>
                                     @else
                                         <span class="text-[11px] font-semibold text-slate-400">Upcoming</span>
                                     @endif
                                 </div>
                                 <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-400 leading-relaxed">{{ $stage['description'] }}</p>
 
-                                @if($isCurrent && in_array($num, [2, 4, 10]))
+                                @if(!$isRejected && $isCurrent && in_array($num, [2, 4, 10]))
                                 <div class="mt-3 pt-3 border-t border-blue-200/60 dark:border-blue-900/50 flex items-center justify-between">
                                     <span class="text-xs font-semibold text-blue-700 dark:text-blue-300">Payment required to advance</span>
                                     <a href="{{ route('scholarship.checkout', $application->tracking_token) }}" class="text-xs font-bold text-white bg-blue-600 hover:bg-blue-700 px-3 py-1.5 rounded-lg transition">

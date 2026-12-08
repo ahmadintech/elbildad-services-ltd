@@ -65,7 +65,14 @@
         </div>
 
         <div class="grid grid-cols-1 gap-5 lg:grid-cols-2">
-          <div v-for="sch in scholarships" :key="sch.id" class="relative rounded-3xl border border-blue-100 dark:border-blue-900/30 bg-gradient-to-br from-white to-blue-50/20 dark:from-white/[0.03] dark:to-blue-950/10 p-6 shadow-sm transition-all duration-300 hover:shadow-lg">
+          <div
+            v-for="sch in scholarships"
+            :key="sch.id"
+            class="relative rounded-3xl border p-6 shadow-sm transition-all duration-300 hover:shadow-lg"
+            :class="sch.status === 'rejected'
+              ? 'border-red-200 dark:border-red-900/50 bg-gradient-to-br from-white to-red-50/30 dark:from-white/[0.03] dark:to-red-950/10'
+              : 'border-blue-100 dark:border-blue-900/30 bg-gradient-to-br from-white to-blue-50/20 dark:from-white/[0.03] dark:to-blue-950/10'"
+          >
             <div class="flex items-start justify-between mb-4">
               <div>
                 <span class="text-[10px] font-bold uppercase tracking-widest text-blue-600 dark:text-blue-400 block">
@@ -74,19 +81,33 @@
                 <h4 class="text-base font-bold text-gray-900 dark:text-white mt-1">{{ sch.desired_field_of_study }}</h4>
                 <p class="text-xs text-gray-500 capitalize">{{ (sch.academic_level || '').replace('_', ' ') }} • Applied {{ sch.created_at_formatted }}</p>
               </div>
-              <span class="rounded-full px-3 py-1 text-[10px] font-bold uppercase tracking-wider bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300">
-                Stage {{ sch.stage }} of 12
+              <span
+                class="rounded-full px-3 py-1 text-[10px] font-bold uppercase tracking-wider"
+                :class="sch.status === 'rejected'
+                  ? 'bg-red-100 text-red-700 dark:bg-red-900/40 dark:text-red-300'
+                  : 'bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300'"
+              >
+                {{ sch.status === 'rejected' ? 'Rejected' : `Stage ${sch.stage} of 12` }}
               </span>
             </div>
 
             <!-- Progress bar -->
             <div class="space-y-2 mb-5">
               <div class="flex items-center justify-between text-xs">
-                <span class="font-bold text-gray-800 dark:text-gray-200">Current Milestone:</span>
-                <span class="font-bold text-blue-600 dark:text-blue-400">{{ sch.stage_title }}</span>
+                <span class="font-bold text-gray-800 dark:text-gray-200">{{ sch.status === 'rejected' ? 'Application Status:' : 'Current Milestone:' }}</span>
+                <span
+                  class="font-bold"
+                  :class="sch.status === 'rejected' ? 'text-red-600 dark:text-red-400' : 'text-blue-600 dark:text-blue-400'"
+                >
+                  {{ sch.stage_title }}
+                </span>
               </div>
               <div class="w-full bg-gray-100 dark:bg-gray-800 h-2.5 rounded-full overflow-hidden">
-                <div class="bg-gradient-to-r from-blue-500 to-indigo-600 h-full rounded-full transition-all duration-500" :style="{ width: ((sch.stage / 12) * 100) + '%' }"></div>
+                <div
+                  class="h-full rounded-full transition-all duration-500"
+                  :class="sch.status === 'rejected' ? 'bg-gradient-to-r from-red-500 to-rose-600' : 'bg-gradient-to-r from-blue-500 to-indigo-600'"
+                  :style="{ width: ((sch.stage / 12) * 100) + '%' }"
+                ></div>
               </div>
             </div>
 

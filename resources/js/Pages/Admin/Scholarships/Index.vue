@@ -20,7 +20,7 @@
       </div>
 
       <!-- KPI Stats -->
-      <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-5 md:gap-5">
+      <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-6 md:gap-5">
         <div
           v-for="(stat, index) in stats"
           :key="index"
@@ -34,6 +34,7 @@
               stat.color === 'orange' ? 'bg-amber-500' :
               stat.color === 'purple' ? 'bg-purple-500' :
               stat.color === 'indigo' ? 'bg-indigo-500' :
+              stat.color === 'red' ? 'bg-red-500' :
               'bg-emerald-500'
             ]"
           ></div>
@@ -54,6 +55,7 @@
                 stat.color === 'orange' ? 'bg-amber-50 text-amber-600 dark:bg-amber-950/60 dark:text-amber-400' :
                 stat.color === 'purple' ? 'bg-purple-50 text-purple-600 dark:bg-purple-950/60 dark:text-purple-400' :
                 stat.color === 'indigo' ? 'bg-indigo-50 text-indigo-600 dark:bg-indigo-950/60 dark:text-indigo-400' :
+                stat.color === 'red' ? 'bg-red-50 text-red-600 dark:bg-red-950/60 dark:text-red-400' :
                 'bg-emerald-50 text-emerald-600 dark:bg-emerald-950/60 dark:text-emerald-400'
               ]"
             >
@@ -65,6 +67,8 @@
               <svg v-else-if="stat.icon === 'progress'" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/></svg>
               <!-- Interview Phase Icon -->
               <svg v-else-if="stat.icon === 'interview'" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
+              <!-- Rejected Icon -->
+              <svg v-else-if="stat.icon === 'rejected'" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
               <!-- Admitted & Visa Ready Icon -->
               <svg v-else class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"/></svg>
             </div>
@@ -93,6 +97,7 @@
             <option v-for="(stageItem, num) in stages" :key="num" :value="num">
               Stage {{ String(num).padStart(2, '0') }}: {{ stageItem.title }}
             </option>
+            <option value="rejected">Application Rejected</option>
           </select>
         </div>
 
@@ -150,6 +155,13 @@
                 <td class="px-5 py-4">
                   <div class="flex flex-col items-start gap-1.5">
                     <span
+                      v-if="app.status === 'rejected'"
+                      class="inline-flex items-center rounded-full px-2.5 py-1 text-xs font-bold bg-red-100 text-red-800 dark:bg-red-950/60 dark:text-red-300"
+                    >
+                      Rejected (Stage {{ String(app.stage).padStart(2, '0') }})
+                    </span>
+                    <span
+                      v-else
                       :class="[
                         'inline-flex items-center rounded-full px-2.5 py-1 text-xs font-bold',
                         app.stage <= 3 ? 'bg-orange-100 text-orange-800 dark:bg-orange-950/40 dark:text-orange-300' :
@@ -238,7 +250,8 @@
           <div class="flex items-center gap-2 text-xs font-bold text-brand-600 uppercase tracking-wider mb-1">
             <span>{{ selectedApp.application_no }}</span>
             <span>•</span>
-            <span class="text-emerald-600">Stage {{ selectedApp.stage }} of 12</span>
+            <span v-if="selectedApp.status === 'rejected'" class="text-red-600">Application Rejected (Stage {{ selectedApp.stage }})</span>
+            <span v-else class="text-emerald-600">Stage {{ selectedApp.stage }} of 12</span>
           </div>
           <h3 class="text-2xl font-extrabold text-gray-900 dark:text-white">
             {{ selectedApp.full_name }}
@@ -281,28 +294,42 @@
         </div>
 
         <!-- 1. Interactive Stage Selector -->
-        <div class="rounded-2xl border border-blue-200 dark:border-blue-900 bg-blue-50/50 dark:bg-blue-950/20 p-5 space-y-4">
+        <div :class="[
+          'rounded-2xl border p-5 space-y-4',
+          selectedApp.status === 'rejected'
+            ? 'border-red-200 dark:border-red-900 bg-red-50/50 dark:bg-red-950/20'
+            : 'border-blue-200 dark:border-blue-900 bg-blue-50/50 dark:bg-blue-950/20'
+        ]">
           <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
             <div>
-              <h4 class="font-bold text-blue-950 dark:text-blue-100 text-lg">Update Journey Stage</h4>
+              <h4 :class="selectedApp.status === 'rejected' ? 'font-bold text-red-950 dark:text-red-100 text-lg' : 'font-bold text-blue-950 dark:text-blue-100 text-lg'">Update Journey Stage</h4>
             </div>
-            <span class="text-xs font-bold px-3 py-1.5 rounded-full bg-blue-600 text-white shadow-xs">
+            <span v-if="selectedApp.status === 'rejected'" class="text-xs font-bold px-3 py-1.5 rounded-full bg-red-600 text-white shadow-xs">
+              Currently: Application Rejected
+            </span>
+            <span v-else class="text-xs font-bold px-3 py-1.5 rounded-full bg-blue-600 text-white shadow-xs">
               Currently: Stage {{ selectedApp.stage }}
             </span>
           </div>
 
           <form @submit.prevent="submitStatusUpdate" class="space-y-4">
             <div>
-              <label class="block text-sm sm:text-base font-bold text-gray-800 dark:text-gray-100 mb-1.5">Select Stage (1 to 12)</label>
+              <label class="block text-sm sm:text-base font-bold text-gray-800 dark:text-gray-100 mb-1.5">Select Stage (1 to 12) or Reject</label>
               <select
-                v-model="statusForm.stage"
+                v-model="stageSelection"
                 @change="onStageChange"
                 class="w-full rounded-xl border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 px-4 py-3 text-sm sm:text-base font-semibold text-gray-800 dark:text-white focus:outline-none focus:border-brand-500 shadow-xs"
               >
                 <option v-for="(stageItem, num) in stages" :key="num" :value="Number(num)">
                   Stage {{ String(num).padStart(2, '0') }}: {{ stageItem.title }}
                 </option>
+                <option value="rejected" class="text-red-600 font-bold">
+                  Rejected — Reject Entire Scholarship Application
+                </option>
               </select>
+              <p v-if="stageSelection === 'rejected'" class="mt-1.5 text-xs font-semibold text-red-600 dark:text-red-400">
+                Selecting Rejected will mark the entire scholarship application as rejected and notify the student. Please include the rejection reason in the Comment box below.
+              </p>
             </div>
 
             <div>
@@ -330,9 +357,14 @@
               <button
                 type="submit"
                 :disabled="statusProcessing"
-                class="rounded-xl bg-blue-600 px-6 py-2.5 text-sm font-bold text-white hover:bg-blue-700 transition"
+                :class="[
+                  'rounded-xl px-6 py-2.5 text-sm font-bold text-white transition',
+                  stageSelection === 'rejected'
+                    ? 'bg-red-600 hover:bg-red-700'
+                    : 'bg-blue-600 hover:bg-blue-700'
+                ]"
               >
-                {{ statusProcessing ? 'Saving...' : 'Update Application Stage' }}
+                {{ statusProcessing ? 'Saving...' : (stageSelection === 'rejected' ? 'Reject Application' : 'Update Application Stage') }}
               </button>
             </div>
           </form>
@@ -829,6 +861,7 @@ const selectedApp = ref(null);
 const statusProcessing = ref(false);
 const docRequestProcessing = ref(false);
 const docRequestSection = ref(null);
+const stageSelection = ref(1);
 
 const statusForm = reactive({
   stage: 1,
@@ -873,8 +906,14 @@ function applyFilters() {
 }
 
 function onStageChange() {
-  if (props.stages && props.stages[statusForm.stage]) {
-    statusForm.status = props.stages[statusForm.stage].key;
+  if (stageSelection.value === 'rejected') {
+    statusForm.status = 'rejected';
+    return;
+  }
+  const num = Number(stageSelection.value);
+  statusForm.stage = num;
+  if (props.stages && props.stages[num]) {
+    statusForm.status = props.stages[num].key;
   }
 }
 
@@ -882,6 +921,7 @@ function openModal(app) {
   selectedApp.value = app;
   statusForm.stage = app.stage || 1;
   statusForm.status = app.status || props.stages?.[app.stage]?.key || 'processing';
+  stageSelection.value = app.status === 'rejected' ? 'rejected' : Number(app.stage || 1);
   statusForm.agent_notes_to_student = app.agent_notes_to_student || '';
   statusForm.internal_notes = app.internal_notes || '';
   universityList.value = Array.isArray(app.selected_universities) ? [...app.selected_universities] : [];

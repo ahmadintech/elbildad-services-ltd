@@ -12,35 +12,48 @@ use Inertia\Inertia;
 
 class RfqController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
-        $allRfqs = Rfq::with(['customer', 'assignedAgent', 'transactions' => fn($q) => $q->latest()])
-            ->orderBy('created_at', 'desc')
-            ->get()
-            ->map(function ($rfq) {
-                $latestTxn = $rfq->transactions->first();
-                return [
-                    'id'                   => $rfq->id,
-                    'tracking_token'       => $rfq->tracking_token,
-                    'product_name'         => $rfq->product_name,
-                    'customer_name'        => $rfq->customer ? $rfq->customer->name : 'Unknown',
-                    'customer_email'       => $rfq->customer ? $rfq->customer->email : null,
-                    'status'               => $rfq->status->value,
-                    'assigned_agent_id'    => $rfq->assigned_agent_id,
-                    'assigned_agent_name'  => $rfq->assignedAgent ? $rfq->assignedAgent->name : 'Unassigned',
-                    'created_at'           => $rfq->created_at->format('Y-m-d H:i:s'),
-                    // Payment info for admin visibility
-                    'payment_status'       => $latestTxn ? $latestTxn->status : 'none',
-                    'payment_reference'    => $latestTxn ? $latestTxn->reference : null,
-                    'payment_amount'       => $latestTxn ? $latestTxn->amount : null,
-                    'payment_gateway'      => $latestTxn ? $latestTxn->gateway : null,
-                    'is_paid'              => $latestTxn && $latestTxn->status === 'successful',
-                ];
-            });
+        $perPage = (int) $request->input('per_page', 15);
+        if (!in_array($perPage, [10, 15, 25, 50], true)) {
+            $perPage = 15;
+        }
+        $tab = $request->input('tab') === 'unpaid' ? 'unpaid' : 'active';
 
-        // Separate unpaid RFQs (awaiting commitment fee) from active ones
-        $unpaidRfqs = $allRfqs->filter(fn($r) => $r['status'] === 'commitment_fee_pending')->values();
-        $activeRfqs = $allRfqs->filter(fn($r) => $r['status'] !== 'commitment_fee_pending')->values();
+        $mapRfq = function ($rfq) {
+            $latestTxn = $rfq->transactions->first();
+            return [
+                'id'                   => $rfq->id,
+                'tracking_token'       => $rfq->tracking_token,
+                'product_name'         => $rfq->product_name,
+                'customer_name'        => $rfq->customer ? $rfq->customer->name : 'Unknown',
+                'customer_email'       => $rfq->customer ? $rfq->customer->email : null,
+                'status'               => $rfq->status->value,
+                'assigned_agent_id'    => $rfq->assigned_agent_id,
+                'assigned_agent_name'  => $rfq->assignedAgent ? $rfq->assignedAgent->name : 'Unassigned',
+                'created_at'           => $rfq->created_at->format('Y-m-d H:i:s'),
+                // Payment info for admin visibility
+                'payment_status'       => $latestTxn ? $latestTxn->status : 'none',
+                'payment_reference'    => $latestTxn ? $latestTxn->reference : null,
+                'payment_amount'       => $latestTxn ? $latestTxn->amount : null,
+                'payment_gateway'      => $latestTxn ? $latestTxn->gateway : null,
+                'is_paid'              => $latestTxn && $latestTxn->status === 'successful',
+            ];
+        };
+
+        $activeRfqs = Rfq::with(['customer', 'assignedAgent', 'transactions' => fn($q) => $q->latest()])
+            ->where('status', '!=', RfqStatusEnum::COMMITMENT_FEE_PENDING->value)
+            ->orderBy('created_at', 'desc')
+            ->paginate($perPage, ['*'], 'active_page')
+            ->withQueryString()
+            ->through($mapRfq);
+
+        $unpaidRfqs = Rfq::with(['customer', 'assignedAgent', 'transactions' => fn($q) => $q->latest()])
+            ->where('status', RfqStatusEnum::COMMITMENT_FEE_PENDING->value)
+            ->orderBy('created_at', 'desc')
+            ->paginate($perPage, ['*'], 'unpaid_page')
+            ->withQueryString()
+            ->through($mapRfq);
 
         $agents = User::role(['agent', 'super_agent'])->get(['id', 'name']);
 
@@ -48,6 +61,10 @@ class RfqController extends Controller
             'rfqs'        => $activeRfqs,
             'unpaidRfqs'  => $unpaidRfqs,
             'agents'      => $agents,
+            'filters'     => [
+                'tab'      => $tab,
+                'per_page' => $perPage,
+            ],
         ]);
     }
 

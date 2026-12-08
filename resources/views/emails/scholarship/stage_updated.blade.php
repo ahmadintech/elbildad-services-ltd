@@ -1,4 +1,18 @@
 @component('mail::message')
+@if($application->status === 'rejected')
+# Application Status Update: Rejected
+
+Dear **{{ $application->full_name }}**,
+
+We regret to inform you that your application for the **China Scholarship Programme** (Ref: `{{ $application->application_no }}`) has been **rejected** at Stage {{ sprintf('%02d', $application->stage) }}.
+
+---
+
+### **Application Status: Rejected**
+**{{ $application->stage_info['title'] ?? 'Application Rejected' }}**
+
+{{ $application->stage_info['description'] ?? 'Your scholarship application was not approved at this time.' }}
+@else
 # Application Stage Update: Stage {{ sprintf('%02d', $newStage) }}
 
 Dear **{{ $application->full_name }}**,
@@ -11,6 +25,7 @@ Your application for the **China Scholarship Programme** (Ref: `{{ $application-
 **{{ $application->stage_info['title'] ?? 'Journey Update' }}**
 
 {{ $application->stage_info['description'] ?? '' }}
+@endif
 
 ---
 
@@ -27,10 +42,11 @@ Your application for the **China Scholarship Programme** (Ref: `{{ $application-
 |---|---|
 | **Application No** | `{{ $application->application_no }}` |
 | **Programme** | {{ ucwords(str_replace('_', ' ', $application->academic_level)) }} — {{ $application->desired_field_of_study }} |
-| **Current Stage** | Stage {{ sprintf('%02d', $newStage) }} of 12 |
+| **Current Stage** | {{ $application->status === 'rejected' ? 'Rejected (at Stage ' . sprintf('%02d', $application->stage) . ')' : 'Stage ' . sprintf('%02d', $newStage) . ' of 12' }} |
 
 ---
 
+@if($application->status !== 'rejected')
 @if($newStage == 2 && $application->initial_fee_status !== 'paid')
 ### **Action Required: Initial Application Payment (₦100,000)**
 Please complete the Stage 02 initial processing fee to initiate official academic screening:
@@ -52,6 +68,7 @@ Pay Final Service Fee ($850) &rarr;
 @elseif($newStage == 11 && !empty($application->admission_document_path))
 ### **Congratulations! Admission Notice Ready**
 Your official Admission Notice from the Chinese university has been received. You can view and download it directly from your portal.
+@endif
 @endif
 
 @component('mail::button', ['url' => url('/scholarships/' . $application->tracking_token . '/status'), 'color' => 'green'])

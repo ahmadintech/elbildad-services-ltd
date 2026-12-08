@@ -225,6 +225,14 @@ class ScholarshipApplication extends AbstractModel
      */
     public function getStageInfoAttribute(): array
     {
+        if ($this->status === 'rejected') {
+            return [
+                'key' => 'rejected',
+                'title' => 'Application Rejected',
+                'description' => 'Your scholarship application was not approved at this time. Please review the comment from your Scholar Agent for details.',
+            ];
+        }
+
         return self::STAGES[$this->stage] ?? [
             'key' => $this->status,
             'title' => ucwords(str_replace('_', ' ', $this->status)),

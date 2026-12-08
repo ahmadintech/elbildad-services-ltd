@@ -22,6 +22,12 @@ class ScholarshipStageUpdatedEmail extends Mailable
 
     public function envelope(): Envelope
     {
+        if ($this->application->status === 'rejected') {
+            return new Envelope(
+                subject: 'Application Status Update: Rejected — ' . $this->application->application_no,
+            );
+        }
+
         $stageInfo = ScholarshipApplication::STAGES[$this->newStage] ?? null;
         $title = $stageInfo['title'] ?? 'Journey Update';
 

@@ -665,7 +665,9 @@ class DashboardController extends Controller
                 'academic_level'         => $sch->academic_level,
                 'desired_field_of_study' => $sch->desired_field_of_study,
                 'stage'                  => (int) $sch->stage,
-                'stage_title'            => \App\Models\ScholarshipApplication::STAGES[(int) $sch->stage]['title'] ?? "Stage {$sch->stage}",
+                'stage_title'            => $sch->status === 'rejected'
+                    ? 'Application Rejected'
+                    : (\App\Models\ScholarshipApplication::STAGES[(int) $sch->stage]['title'] ?? "Stage {$sch->stage}"),
                 'status'                 => $sch->status,
                 'created_at_formatted'   => $sch->created_at->format('M d, Y'),
                 'initial_fee_status'     => $sch->initial_fee_status,

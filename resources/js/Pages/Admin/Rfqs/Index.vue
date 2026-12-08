@@ -16,14 +16,31 @@
         {{ $page.props.flash.success }}
       </div>
 
-      <!-- Tabs -->
-      <div class="flex gap-2 border-b border-gray-200 dark:border-gray-700">
-        <button @click="activeTab = 'active'" :class="['px-4 py-2 text-sm font-medium border-b-2 transition-colors', activeTab === 'active' ? 'border-blue-500 text-blue-600' : 'border-transparent text-gray-500 hover:text-gray-700']">
-          Active RFQs <span class="ml-1 rounded-full bg-blue-100 text-blue-600 text-xs px-2 py-0.5">{{ rfqs.length }}</span>
-        </button>
-        <button @click="activeTab = 'unpaid'" :class="['px-4 py-2 text-sm font-medium border-b-2 transition-colors', activeTab === 'unpaid' ? 'border-amber-500 text-amber-600' : 'border-transparent text-gray-500 hover:text-gray-700']">
-          Awaiting Commitment Fee <span class="ml-1 rounded-full bg-amber-100 text-amber-600 text-xs px-2 py-0.5">{{ unpaidRfqs.length }}</span>
-        </button>
+      <!-- Tabs & Per-Page Selector -->
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-gray-200 dark:border-gray-700">
+        <div class="flex gap-2">
+          <button @click="activeTab = 'active'" :class="['px-4 py-2 text-sm font-medium border-b-2 transition-colors', activeTab === 'active' ? 'border-blue-500 text-blue-600' : 'border-transparent text-gray-500 hover:text-gray-700']">
+            Active RFQs <span class="ml-1 rounded-full bg-blue-100 text-blue-600 text-xs px-2 py-0.5">{{ rfqs.total }}</span>
+          </button>
+          <button @click="activeTab = 'unpaid'" :class="['px-4 py-2 text-sm font-medium border-b-2 transition-colors', activeTab === 'unpaid' ? 'border-amber-500 text-amber-600' : 'border-transparent text-gray-500 hover:text-gray-700']">
+            Awaiting Commitment Fee <span class="ml-1 rounded-full bg-amber-100 text-amber-600 text-xs px-2 py-0.5">{{ unpaidRfqs.total }}</span>
+          </button>
+        </div>
+
+        <div class="flex items-center gap-2 pb-2 sm:pb-1">
+          <label for="rfq-per-page" class="text-xs font-medium text-gray-500 dark:text-gray-400">Per page:</label>
+          <select
+            id="rfq-per-page"
+            v-model="perPage"
+            @change="changePerPage"
+            class="rounded-lg border border-gray-300 dark:border-gray-700 bg-white dark:bg-gray-900 px-2.5 py-1 text-xs font-semibold text-gray-700 dark:text-gray-200 focus:outline-none focus:border-brand-500"
+          >
+            <option :value="10">10</option>
+            <option :value="15">15</option>
+            <option :value="25">25</option>
+            <option :value="50">50</option>
+          </select>
+        </div>
       </div>
 
       <!-- Active RFQs Table -->
@@ -42,7 +59,7 @@
               </tr>
             </thead>
             <tbody class="divide-y divide-gray-100 dark:divide-gray-800">
-              <tr v-for="rfq in rfqs" :key="rfq.id" class="hover:bg-gray-50/50 dark:hover:bg-white/[0.02] transition-colors">
+              <tr v-for="rfq in rfqs.data" :key="rfq.id" class="hover:bg-gray-50/50 dark:hover:bg-white/[0.02] transition-colors">
                 <td class="px-5 py-4 sm:px-6">
                   <p class="font-medium text-gray-800 text-theme-sm dark:text-white/90">{{ rfq.product_name }}</p>
                   <p class="text-gray-500 text-theme-xs dark:text-gray-400">#{{ rfq.tracking_token.substring(0, 8) }}</p>
@@ -74,11 +91,39 @@
                   </div>
                 </td>
               </tr>
-              <tr v-if="rfqs.length === 0">
+              <tr v-if="!rfqs.data || rfqs.data.length === 0">
                 <td colspan="7" class="px-5 py-8 text-center text-gray-500 dark:text-gray-400">No active RFQs found.</td>
               </tr>
             </tbody>
           </table>
+        </div>
+
+        <!-- Active RFQs Pagination -->
+        <div v-if="rfqs.links && rfqs.links.length > 3" class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-t border-gray-200/80 px-5 py-3.5 dark:border-gray-800">
+          <p class="text-xs text-gray-500 dark:text-gray-400">
+            Showing {{ rfqs.from || 0 }} to {{ rfqs.to || 0 }} of {{ rfqs.total }} RFQs
+          </p>
+          <div class="flex flex-wrap items-center gap-1">
+            <template v-for="(link, i) in rfqs.links" :key="i">
+              <button
+                v-if="link.url"
+                type="button"
+                @click="goToPage(link.url, 'active')"
+                :class="[
+                  'rounded-lg px-3 py-1.5 text-xs font-bold transition',
+                  link.active
+                    ? 'bg-brand-500 text-white'
+                    : 'text-gray-600 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-gray-800'
+                ]"
+                v-html="link.label"
+              />
+              <span
+                v-else
+                class="rounded-lg px-3 py-1.5 text-xs font-medium text-gray-400 dark:text-gray-600 cursor-not-allowed"
+                v-html="link.label"
+              />
+            </template>
+          </div>
         </div>
       </div>
 
@@ -100,7 +145,7 @@
               </tr>
             </thead>
             <tbody class="divide-y divide-gray-100 dark:divide-gray-800">
-              <tr v-for="rfq in unpaidRfqs" :key="rfq.id" class="hover:bg-amber-50/30 transition-colors">
+              <tr v-for="rfq in unpaidRfqs.data" :key="rfq.id" class="hover:bg-amber-50/30 transition-colors">
                 <td class="px-5 py-4 sm:px-6">
                   <p class="font-medium text-gray-800 text-theme-sm">{{ rfq.product_name }}</p>
                   <p class="text-gray-400 text-theme-xs">#{{ rfq.tracking_token.substring(0, 8) }}</p>
@@ -128,11 +173,39 @@
                   </div>
                 </td>
               </tr>
-              <tr v-if="unpaidRfqs.length === 0">
+              <tr v-if="!unpaidRfqs.data || unpaidRfqs.data.length === 0">
                 <td colspan="6" class="px-5 py-8 text-center text-gray-500">No RFQs awaiting payment.</td>
               </tr>
             </tbody>
           </table>
+        </div>
+
+        <!-- Unpaid RFQs Pagination -->
+        <div v-if="unpaidRfqs.links && unpaidRfqs.links.length > 3" class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-t border-amber-200/70 px-5 py-3.5 dark:border-amber-800/40">
+          <p class="text-xs text-gray-500 dark:text-gray-400">
+            Showing {{ unpaidRfqs.from || 0 }} to {{ unpaidRfqs.to || 0 }} of {{ unpaidRfqs.total }} RFQs
+          </p>
+          <div class="flex flex-wrap items-center gap-1">
+            <template v-for="(link, i) in unpaidRfqs.links" :key="i">
+              <button
+                v-if="link.url"
+                type="button"
+                @click="goToPage(link.url, 'unpaid')"
+                :class="[
+                  'rounded-lg px-3 py-1.5 text-xs font-bold transition',
+                  link.active
+                    ? 'bg-brand-500 text-white'
+                    : 'text-gray-600 hover:bg-gray-100 dark:text-gray-300 dark:hover:bg-gray-800'
+                ]"
+                v-html="link.label"
+              />
+              <span
+                v-else
+                class="rounded-lg px-3 py-1.5 text-xs font-medium text-gray-400 dark:text-gray-600 cursor-not-allowed"
+                v-html="link.label"
+              />
+            </template>
+          </div>
         </div>
       </div>
     </div>
@@ -252,12 +325,34 @@ import { Head, useForm, Link, router } from '@inertiajs/vue3'
 import { ref } from 'vue'
 
 const props = defineProps({
-  rfqs: Array,
-  unpaidRfqs: Array,
-  agents: Array
+  rfqs: Object,
+  unpaidRfqs: Object,
+  agents: Array,
+  filters: {
+    type: Object,
+    default: () => ({ tab: 'active', per_page: 15 })
+  }
 })
 
-const activeTab = ref('active')
+const activeTab = ref(props.filters?.tab === 'unpaid' ? 'unpaid' : 'active')
+const perPage = ref(Number(props.filters?.per_page) || 15)
+
+const goToPage = (url, tab) => {
+  const u = new URL(url, window.location.origin)
+  u.searchParams.set('tab', tab)
+  router.visit(u.pathname + u.search, {
+    preserveState: true,
+    preserveScroll: true
+  })
+}
+
+const changePerPage = () => {
+  router.get(
+    route('admin.rfqs.index'),
+    { tab: activeTab.value, per_page: perPage.value },
+    { preserveState: true, preserveScroll: true }
+  )
+}
 
 // Assign Modal State
 const isAssignModalOpen = ref(false)

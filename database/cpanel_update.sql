@@ -451,9 +451,9 @@ INSERT IGNORE INTO `scholarship_applications` (
   'Mechanical & Mechatronics Engineering (B.Eng)', 'English', 'Federal Government College Odogbolu', 'Sciences',
   '2023', 'WASSCE: 6 Distinctions, 2 Credits', 'University Presidential Scholarship',
   'Wuhan University of Technology, Jiangsu University', 'Wuhan, Nanjing',
-  2, 'initial_payment_pending', 'unpaid', 200.00, NULL, 'unpaid', 250.00, NULL, 'unpaid', 850.00,
+  2, 'initial_payment_pending', 'unpaid', 100000.00, NULL, 'unpaid', 250.00, NULL, 'unpaid', 850.00,
   '01a1d545-92a5-73ed-9f51-b861bd70bee7', NULL,
-  'Awaiting initial $200 processing fee.', 'Please complete initial processing fee via checkout.', NOW(), NOW()
+  'Awaiting initial ₦100,000 processing fee.', 'Please complete your initial application processing fee of ₦100,000 via checkout.', NOW(), NOW()
 ),
 (
   UUID(), 'SCH-2026-1004', 'tok_fatima_danbatta_2026', 'Fatima Usman Danbatta', 'fatima.danbatta@example.ng',

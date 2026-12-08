@@ -241,6 +241,11 @@ class ScholarshipController extends Controller
     {
         $application = ScholarshipApplication::where('tracking_token', $token)->firstOrFail();
 
+        if ($application->status === 'rejected') {
+            return redirect()->route('scholarship.status', $token)
+                ->with('error', 'This scholarship application has been rejected and is no longer accepting payments.');
+        }
+
         // Determine which milestone fee is currently due
         $exchangeRate = (float) config('services.scholarship.usd_to_ngn_rate', 1600);
         $milestone = 'initial_fee';

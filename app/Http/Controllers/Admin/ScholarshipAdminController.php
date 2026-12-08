@@ -42,7 +42,12 @@ class ScholarshipAdminController extends Controller
         }
 
         if ($request->filled('stage')) {
-            $query->where('stage', (int) $request->stage);
+            if ($request->stage === 'rejected') {
+                $query->where('status', 'rejected');
+            } else {
+                $query->where('stage', (int) $request->stage)
+                    ->where('status', '!=', 'rejected');
+            }
         }
 
         if ($request->filled('search')) {
@@ -59,12 +64,14 @@ class ScholarshipAdminController extends Controller
 
         // Calculate KPI Stats
         $allApps = ScholarshipApplication::all();
+        $activeApps = $allApps->where('status', '!=', 'rejected');
         $stats = [
             ['title' => 'Total Applications', 'value' => $allApps->count(), 'color' => 'blue', 'icon' => 'total'],
-            ['title' => 'Screening & Pending', 'value' => $allApps->whereIn('stage', [1, 2, 3])->count(), 'color' => 'orange', 'icon' => 'pending'],
-            ['title' => 'University Review', 'value' => $allApps->whereIn('stage', [4, 5, 6, 7])->count(), 'color' => 'purple', 'icon' => 'progress'],
-            ['title' => 'Interview Phase', 'value' => $allApps->whereIn('stage', [8, 9])->count(), 'color' => 'blue', 'icon' => 'interview'],
-            ['title' => 'Admitted & Visa Ready', 'value' => $allApps->whereIn('stage', [10, 11, 12])->count(), 'color' => 'green', 'icon' => 'completed'],
+            ['title' => 'Screening & Pending', 'value' => $activeApps->whereIn('stage', [1, 2, 3])->count(), 'color' => 'orange', 'icon' => 'pending'],
+            ['title' => 'University Review', 'value' => $activeApps->whereIn('stage', [4, 5, 6, 7])->count(), 'color' => 'purple', 'icon' => 'progress'],
+            ['title' => 'Interview Phase', 'value' => $activeApps->whereIn('stage', [8, 9])->count(), 'color' => 'blue', 'icon' => 'interview'],
+            ['title' => 'Admitted & Visa Ready', 'value' => $activeApps->whereIn('stage', [10, 11, 12])->count(), 'color' => 'green', 'icon' => 'completed'],
+            ['title' => 'Rejected', 'value' => $allApps->where('status', 'rejected')->count(), 'color' => 'red', 'icon' => 'rejected'],
         ];
 
         $agents = User::role(['scholar_agent', 'admin', 'owner', 'super_admin'])->get(['id', 'name', 'email']);
@@ -95,18 +102,25 @@ class ScholarshipAdminController extends Controller
     public function updateStatus(Request $request, ScholarshipApplication $application)
     {
         $validated = $request->validate([
-            'stage' => 'required|integer|min:1|max:12',
+            'stage' => 'required_unless:status,rejected|nullable|integer|min:1|max:12',
             'status' => 'nullable|string|max:100',
             'agent_notes_to_student' => 'nullable|string',
             'internal_notes' => 'nullable|string',
         ]);
 
-        $stageNum = (int) $validated['stage'];
+        $isRejected = ($validated['status'] ?? null) === 'rejected';
+        $stageNum = $isRejected
+            ? (int) ($validated['stage'] ?? ($application->stage ?: 1))
+            : (int) $validated['stage'];
         $stageInfo = ScholarshipApplication::STAGES[$stageNum] ?? null;
 
         $updateData = [
             'stage' => $stageNum,
-            'status' => $validated['status'] ?? ($stageInfo['key'] ?? 'processing'),
+            'status' => $isRejected
+                ? 'rejected'
+                : ((!empty($validated['status']) && $validated['status'] !== 'rejected')
+                    ? $validated['status']
+                    : ($stageInfo['key'] ?? 'processing')),
         ];
 
         if (array_key_exists('agent_notes_to_student', $validated)) {
@@ -120,18 +134,23 @@ class ScholarshipAdminController extends Controller
         $oldStage = (int) $application->stage;
         $application->update($updateData);
 
-        // Notify applicant of journey milestone update via email
+        // Notify applicant of journey milestone or rejection update via email
         try {
             Mail::to($application->email)->send(new ScholarshipStageUpdatedEmail($application, $oldStage, $stageNum));
         } catch (\Exception $e) {
             Log::error('Failed to send scholarship stage update email', ['error' => $e->getMessage()]);
         }
 
-        return back()->with('success', "Application updated to Stage {$stageNum}: " . ($stageInfo['title'] ?? ''));
+        return back()->with(
+            'success',
+            $isRejected
+                ? 'Application marked as Rejected.'
+                : "Application updated to Stage {$stageNum}: " . ($stageInfo['title'] ?? '')
+        );
     }
 
     /**
-     * Update payment milestone statuses ($200 initial, $250 deposit, $850 final)
+     * Update payment milestone statuses (₦100,000 initial, $250 deposit, $850 final)
      */
     public function updatePaymentMilestone(Request $request, ScholarshipApplication $application)
     {
