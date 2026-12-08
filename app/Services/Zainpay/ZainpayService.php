@@ -17,43 +17,169 @@ class ZainpayService
     }
 
     /**
-     * Verify a transaction using the transaction reference.
+     * Verify a card/inline transaction using Zainpay's official Payment Status endpoint
+     * (GET /virtual-account/wallet/deposit/verify/v2/{txnRef}), including kobo->Naira amount & Zainbox checks.
      */
-    public function verifyTransaction(string $txnRef): array
+    public function verifyTransaction(string $txnRef, ?float $expectedAmountNgn = null, ?string $expectedZainbox = null): array
     {
         try {
-            // Zainpay verification endpoint (using common v2 format)
             $response = Http::withToken($this->privateKey)
-                ->get("{$this->baseUrl}/zainbox/card/payment/verify/v2/{$txnRef}");
+                ->get("{$this->baseUrl}/virtual-account/wallet/deposit/verify/v2/{$txnRef}");
 
-            if ($response->successful()) {
-                return [
-                    'success' => true,
-                    'data' => $response->json()
-                ];
-            }
+            $data = $response->json() ?? [];
 
-            Log::error('Zainpay verification failed', [
+            Log::info('Zainpay payment status response', [
                 'txnRef' => $txnRef,
                 'status' => $response->status(),
-                'body' => $response->body()
+                'data' => $data,
             ]);
+
+            if ($response->successful()) {
+                $inner = (isset($data['data']) && is_array($data['data'])) ? $data['data'] : $data;
+                $code = (string) ($data['code'] ?? $inner['code'] ?? '');
+                $status = strtolower((string) ($inner['status'] ?? $data['status'] ?? $inner['txnStatus'] ?? ''));
+                $txnType = strtolower((string) ($inner['txnType'] ?? ''));
+                $depositedKobo = isset($inner['depositedAmount']) ? (float) $inner['depositedAmount'] : null;
+
+                $isConfirmed = ($txnType === 'deposit' && (!empty($inner['paymentRef']) || !empty($inner['txnRef'])) && ($depositedKobo === null || $depositedKobo > 0))
+                    || ($code === '00')
+                    || in_array($status, ['success', 'successful', 'completed', 'paid'], true);
+
+                if ($isConfirmed) {
+                    if ($expectedAmountNgn !== null && $depositedKobo !== null) {
+                        $paidNaira = $depositedKobo / 100;
+                        if ($paidNaira < ($expectedAmountNgn - 1)) {
+                            Log::critical('Zainpay underpayment detected during verification', [
+                                'txnRef' => $txnRef,
+                                'expected_ngn' => $expectedAmountNgn,
+                                'paid_ngn' => $paidNaira,
+                            ]);
+                            return [
+                                'success' => false,
+                                'security_mismatch' => true,
+                                'message' => 'Paid amount is less than expected transaction amount.',
+                                'data' => $data,
+                            ];
+                        }
+                    }
+
+                    $returnedZainbox = $inner['zainboxCode'] ?? null;
+                    if ($expectedZainbox && $returnedZainbox && $returnedZainbox !== $expectedZainbox) {
+                        Log::critical('Zainpay Zainbox mismatch detected during verification', [
+                            'txnRef' => $txnRef,
+                            'expected_zainbox' => $expectedZainbox,
+                            'returned_zainbox' => $returnedZainbox,
+                        ]);
+                        return [
+                            'success' => false,
+                            'security_mismatch' => true,
+                            'message' => 'Transaction Zainbox mismatch.',
+                            'data' => $data,
+                        ];
+                    }
+
+                    return [
+                        'success' => true,
+                        'data' => $data,
+                    ];
+                }
+            }
 
             return [
                 'success' => false,
-                'message' => 'Verification request failed'
+                'message' => $data['description'] ?? $data['message'] ?? 'Transaction not confirmed yet',
+                'data' => $data,
             ];
         } catch (\Exception $e) {
             Log::error('Zainpay verification error', [
                 'txnRef' => $txnRef,
-                'error' => $e->getMessage()
+                'error' => $e->getMessage(),
             ]);
 
             return [
                 'success' => false,
-                'message' => $e->getMessage()
+                'message' => $e->getMessage(),
             ];
         }
+    }
+
+    /**
+     * Reconcile a hanging card payment via Zainpay's official Reconciliation endpoint
+     * (GET /virtual-account/wallet/transaction/reconcile/card-payment?txnRef={txnRef}).
+     */
+    public function reconcileCardPayment(string $txnRef): array
+    {
+        try {
+            $response = Http::withToken($this->privateKey)
+                ->get("{$this->baseUrl}/virtual-account/wallet/transaction/reconcile/card-payment", [
+                    'txnRef' => $txnRef,
+                ]);
+
+            $data = $response->json() ?? [];
+
+            Log::info('Zainpay card reconciliation response', [
+                'txnRef' => $txnRef,
+                'status' => $response->status(),
+                'data' => $data,
+            ]);
+
+            if ($response->successful()) {
+                $code = (string) ($data['code'] ?? '');
+                $txnStatus = strtolower((string) ($data['data']['txnStatus'] ?? $data['txnStatus'] ?? ''));
+                if ($code === '00' && in_array($txnStatus, ['success', 'successful', 'completed', 'paid'], true)) {
+                    return [
+                        'success' => true,
+                        'data' => $data,
+                    ];
+                }
+            }
+
+            return [
+                'success' => false,
+                'message' => $data['description'] ?? $data['message'] ?? 'Transaction reconciliation did not confirm payment.',
+                'data' => $data,
+            ];
+        } catch (\Exception $e) {
+            Log::error('Zainpay reconciliation error', [
+                'txnRef' => $txnRef,
+                'error' => $e->getMessage(),
+            ]);
+
+            return [
+                'success' => false,
+                'message' => $e->getMessage(),
+            ];
+        }
+    }
+
+    /**
+     * Verify a payment using Status API first, then Reconcile API as fallback.
+     */
+    public function verifyOrReconcilePayment(string $txnRef, ?float $expectedAmountNgn = null, ?string $expectedZainbox = null): array
+    {
+        $verification = $this->verifyTransaction($txnRef, $expectedAmountNgn, $expectedZainbox);
+
+        if ($verification['success'] ?? false) {
+            return $verification;
+        }
+
+        if ($verification['security_mismatch'] ?? false) {
+            return $verification;
+        }
+
+        $reconcile = $this->reconcileCardPayment($txnRef);
+        if ($reconcile['success'] ?? false) {
+            $reverified = $this->verifyTransaction($txnRef, $expectedAmountNgn, $expectedZainbox);
+            if ($reverified['success'] ?? false) {
+                return $reverified;
+            }
+            if ($reverified['security_mismatch'] ?? false) {
+                return $reverified;
+            }
+            return $reconcile;
+        }
+
+        return $verification;
     }
 
     /**

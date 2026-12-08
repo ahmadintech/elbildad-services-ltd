@@ -54,6 +54,7 @@ Route::post('/scholarships/temp-upload', [\App\Http\Controllers\ScholarshipContr
 Route::get('/scholarships/download-physical-exam-template', [\App\Http\Controllers\ScholarshipController::class, 'downloadPhysicalExamTemplate'])->name('scholarship.download-physical-exam');
 Route::get('/scholarships/track', [\App\Http\Controllers\ScholarshipController::class, 'track'])->name('scholarship.track');
 Route::get('/scholarships/{token}/checkout', [\App\Http\Controllers\ScholarshipController::class, 'checkout'])->name('scholarship.checkout');
+Route::post('/scholarships/{token}/payment-session', [\App\Http\Controllers\ScholarshipController::class, 'createPaymentSession'])->name('scholarship.payment-session');
 Route::get('/scholarships/{token}/verify-card', [\App\Http\Controllers\ScholarshipController::class, 'verifyCardPayment'])->name('scholarship.verify-card');
 Route::post('/scholarships/{token}/verify-dva', [\App\Http\Controllers\ScholarshipController::class, 'verifyDvaPayment'])->name('scholarship.verify-dva');
 Route::get('/scholarships/{token}/payment-status', [\App\Http\Controllers\ScholarshipController::class, 'paymentStatus'])->name('scholarship.payment-status');

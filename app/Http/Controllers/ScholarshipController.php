@@ -251,7 +251,90 @@ class ScholarshipController extends Controller
     }
 
     /**
-     * Show payment checkout page (handles Card payment via Zainpay and optional DVA bank transfer)
+     * Resolve the currently due payment milestone for an application.
+     */
+    protected function resolvePendingMilestone(ScholarshipApplication $application): ?array
+    {
+        $exchangeRate = (float) config('services.scholarship.usd_to_ngn_rate', 1600);
+
+        if ($application->initial_fee_status !== 'paid') {
+            $storedInitial = (float) $application->initial_fee_amount;
+            $amountNgn = $storedInitial >= 1000
+                ? $storedInitial
+                : (float) config('services.scholarship.initial_fee_ngn', 100000);
+
+            return [
+                'milestone' => 'initial_fee',
+                'amountUsd' => null,
+                'amountNgn' => $amountNgn,
+                'isNgnFixed' => true,
+                'exchangeRate' => $exchangeRate,
+                'milestoneTitle' => 'Initial Application Payment',
+                'milestoneDesc' => 'Stage 02: Non-refundable application & processing fee (₦100,000) to initiate qualification screening.',
+            ];
+        }
+
+        if ($application->stage == 4 && $application->commitment_deposit_status !== 'paid') {
+            $amountUsd = (float) $application->commitment_deposit_amount ?: 250.00;
+            return [
+                'milestone' => 'commitment_deposit',
+                'amountUsd' => $amountUsd,
+                'amountNgn' => round($amountUsd * $exchangeRate, 2),
+                'isNgnFixed' => false,
+                'exchangeRate' => $exchangeRate,
+                'milestoneTitle' => 'Commitment Deposit',
+                'milestoneDesc' => 'Stage 04: Refundable student commitment deposit before formal university applications begin.',
+            ];
+        }
+
+        if ($application->stage >= 9 && $application->final_fee_status !== 'paid') {
+            $amountUsd = (float) $application->final_fee_amount ?: 850.00;
+            return [
+                'milestone' => 'final_fee',
+                'amountUsd' => $amountUsd,
+                'amountNgn' => round($amountUsd * $exchangeRate, 2),
+                'isNgnFixed' => false,
+                'exchangeRate' => $exchangeRate,
+                'milestoneTitle' => 'Final Agency Service Payment',
+                'milestoneDesc' => 'Stage 10: Complete the remaining agency service fee after university interview/screening.',
+            ];
+        }
+
+        return null;
+    }
+
+    /**
+     * Create a new pending transaction record for a milestone payment attempt.
+     */
+    protected function createPendingMilestoneTransaction(ScholarshipApplication $application, array $due): Transaction
+    {
+        $userId = $application->user_id ?? auth()->id();
+        if (!$userId) {
+            $systemUser = \App\Models\User::first();
+            $userId = $systemUser ? $systemUser->id : null;
+        }
+
+        return Transaction::create([
+            'user_id' => $userId,
+            'scholarship_application_id' => $application->id,
+            'reference' => 'SCH_' . strtoupper(Str::random(12)),
+            'amount' => $due['amountNgn'],
+            'currency' => 'NGN',
+            'status' => 'pending',
+            'gateway' => 'zainpay',
+            'metadata' => [
+                'milestone' => $due['milestone'],
+                'amount_usd' => $due['amountUsd'],
+                'amount_ngn' => $due['amountNgn'],
+                'exchange_rate' => $due['isNgnFixed'] ? null : $due['exchangeRate'],
+                'application_no' => $application->application_no,
+                'student_name' => $application->full_name,
+            ],
+        ]);
+    }
+
+    /**
+     * Show payment checkout page (handles Card & Bank Transfer via Zainpay InlineJS)
      */
     public function checkout(string $token, ZainpayService $zainpay)
     {
@@ -262,43 +345,20 @@ class ScholarshipController extends Controller
                 ->with('error', 'This scholarship application has been rejected and is no longer accepting payments.');
         }
 
-        // Determine which milestone fee is currently due
-        $exchangeRate = (float) config('services.scholarship.usd_to_ngn_rate', 1600);
-        $milestone = 'initial_fee';
-        $amountUsd = null;
-        $amountNgn = 0;
-        $isNgnFixed = false;
-        $milestoneTitle = 'Initial Application Payment';
-        $milestoneDesc = 'Non-refundable application & processing fee to initiate qualification review and university matching.';
-
-        if ($application->initial_fee_status !== 'paid') {
-            $milestone = 'initial_fee';
-            $isNgnFixed = true;
-            $storedInitial = (float) $application->initial_fee_amount;
-            $amountNgn = $storedInitial >= 1000
-                ? $storedInitial
-                : (float) config('services.scholarship.initial_fee_ngn', 100000);
-            $milestoneTitle = 'Initial Application Payment';
-            $milestoneDesc = 'Stage 02: Non-refundable application & processing fee (₦100,000) to initiate qualification screening.';
-        } elseif ($application->stage == 4 && $application->commitment_deposit_status !== 'paid') {
-            $milestone = 'commitment_deposit';
-            $amountUsd = (float) $application->commitment_deposit_amount ?: 250.00;
-            $amountNgn = round($amountUsd * $exchangeRate, 2);
-            $milestoneTitle = 'Commitment Deposit';
-            $milestoneDesc = 'Stage 04: Refundable student commitment deposit before formal university applications begin.';
-        } elseif ($application->stage >= 9 && $application->final_fee_status !== 'paid') {
-            $milestone = 'final_fee';
-            $amountUsd = (float) $application->final_fee_amount ?: 850.00;
-            $amountNgn = round($amountUsd * $exchangeRate, 2);
-            $milestoneTitle = 'Final Agency Service Payment';
-            $milestoneDesc = 'Stage 10: Complete the remaining agency service fee after university interview/screening.';
-        } else {
-            // Already paid for current stage, redirect to tracking portal
+        $due = $this->resolvePendingMilestone($application);
+        if (!$due) {
             return redirect()->route('scholarship.status', $token)
                 ->with('info', 'No pending payment required at this stage. You can track your application journey below.');
         }
 
-        // Find or create pending Transaction matching current milestone and amount
+        $milestone = $due['milestone'];
+        $amountUsd = $due['amountUsd'];
+        $amountNgn = $due['amountNgn'];
+        $isNgnFixed = $due['isNgnFixed'];
+        $milestoneTitle = $due['milestoneTitle'];
+        $milestoneDesc = $due['milestoneDesc'];
+
+        // Find latest pending Transaction matching current milestone and amount for display
         $transaction = Transaction::where('scholarship_application_id', $application->id)
             ->where('status', 'pending')
             ->whereJsonContains('metadata->milestone', $milestone)
@@ -306,34 +366,10 @@ class ScholarshipController extends Controller
             ->latest()
             ->first();
 
-        // Ensure user exists for transaction relation
-        $userId = $application->user_id ?? auth()->id();
-        if (!$userId) {
-            $systemUser = \App\Models\User::first();
-            $userId = $systemUser ? $systemUser->id : null;
-        }
-
         if (!$transaction) {
-            $transaction = Transaction::create([
-                'user_id' => $userId,
-                'scholarship_application_id' => $application->id,
-                'reference' => 'SCH_' . strtoupper(Str::random(10)),
-                'amount' => $amountNgn,
-                'currency' => 'NGN',
-                'status' => 'pending',
-                'gateway' => 'zainpay',
-                'metadata' => [
-                    'milestone' => $milestone,
-                    'amount_usd' => $amountUsd,
-                    'amount_ngn' => $amountNgn,
-                    'exchange_rate' => $isNgnFixed ? null : $exchangeRate,
-                    'application_no' => $application->application_no,
-                    'student_name' => $application->full_name,
-                ],
-            ]);
+            $transaction = $this->createPendingMilestoneTransaction($application, $due);
         }
 
-        $metadata = $transaction->metadata ?? [];
         $zainboxCode = config('services.zainpay.scholarship_zainbox_code') ?: config('services.zainpay.zainbox_code');
         $inlineKey = config('services.zainpay.inline_key');
         $zainpayMode = config('services.zainpay.mode', 'live');
@@ -354,7 +390,43 @@ class ScholarshipController extends Controller
     }
 
     /**
-     * Verify card payment via Zainpay API
+     * Issue a fresh unique txnRef every time the student opens the Zainpay modal
+     * so Zainpay never rejects duplicate references or drops Bank Transfer sessions.
+     */
+    public function createPaymentSession(string $token)
+    {
+        $application = ScholarshipApplication::where('tracking_token', $token)->firstOrFail();
+
+        if ($application->status === 'rejected') {
+            return response()->json([
+                'success' => false,
+                'message' => 'This scholarship application has been rejected and is no longer accepting payments.',
+            ], 422);
+        }
+
+        $due = $this->resolvePendingMilestone($application);
+        if (!$due) {
+            return response()->json([
+                'success' => false,
+                'message' => 'No pending payment is required for this stage.',
+            ], 422);
+        }
+
+        $transaction = $this->createPendingMilestoneTransaction($application, $due);
+        $zainboxCode = config('services.zainpay.scholarship_zainbox_code') ?: config('services.zainpay.zainbox_code');
+
+        return response()->json([
+            'success' => true,
+            'txnRef' => $transaction->reference,
+            'amount' => number_format($transaction->amount, 2, '.', ''),
+            'formatted_amount' => number_format($transaction->amount, 2),
+            'zainboxCode' => $zainboxCode,
+            'callBackUrl' => route('scholarship.verify-card', $application->tracking_token),
+        ]);
+    }
+
+    /**
+     * Verify card / inline bank transfer payment via Zainpay Status + Reconciliation APIs
      */
     public function verifyCardPayment(string $token, Request $request, ZainpayService $zainpay)
     {
@@ -363,7 +435,9 @@ class ScholarshipController extends Controller
 
         $transaction = null;
         if ($txnRef) {
-            $transaction = Transaction::where('reference', $txnRef)->first();
+            $transaction = Transaction::where('scholarship_application_id', $application->id)
+                ->where('reference', $txnRef)
+                ->first();
         }
 
         if (!$transaction) {
@@ -378,26 +452,25 @@ class ScholarshipController extends Controller
                 ->with('info', 'Payment record not found or already processed.');
         }
 
-        // Verify with Zainpay Card verification endpoint
-        $verification = $zainpay->verifyTransaction($transaction->reference);
+        if ($transaction->status === 'successful') {
+            return redirect()->route('scholarship.status', $token)
+                ->with('success', 'Payment already verified! Your application is up to date.');
+        }
 
-        Log::info('Scholarship Card Verification response', [
+        $expectedZainbox = config('services.zainpay.scholarship_zainbox_code') ?: config('services.zainpay.zainbox_code');
+        $verification = $zainpay->verifyOrReconcilePayment(
+            $transaction->reference,
+            (float) $transaction->amount,
+            $expectedZainbox
+        );
+
+        Log::info('Scholarship Payment Verification response', [
             'application' => $application->application_no,
             'txnRef' => $transaction->reference,
             'verification' => $verification,
         ]);
 
-        $isSuccess = false;
         if ($verification['success'] ?? false) {
-            $data = $verification['data'] ?? [];
-            $code = $data['code'] ?? $data['data']['code'] ?? '';
-            $status = strtolower($data['status'] ?? $data['data']['status'] ?? '');
-            if ($code === '00' || in_array($status, ['success', 'successful', 'completed', 'paid'])) {
-                $isSuccess = true;
-            }
-        }
-
-        if ($isSuccess) {
             $this->markMilestoneSuccessful($application, $transaction, $verification['data'] ?? []);
 
             return redirect()->route('scholarship.status', $token)
@@ -405,7 +478,7 @@ class ScholarshipController extends Controller
         }
 
         return redirect()->route('scholarship.checkout', $token)
-            ->with('error', 'We could not verify your card payment. If your account was debited, please wait a moment or contact support.');
+            ->with('error', 'We could not confirm your payment yet. If your account was debited, wait a moment and click "Verify Payment" or contact us on WhatsApp.');
     }
 
     /**
@@ -443,11 +516,10 @@ class ScholarshipController extends Controller
     public function paymentStatus(string $token)
     {
         $application = ScholarshipApplication::where('tracking_token', $token)->firstOrFail();
-        $transaction = Transaction::where('scholarship_application_id', $application->id)
-            ->latest()
-            ->first();
+        $due = $this->resolvePendingMilestone($application);
 
-        $isPaid = $transaction && $transaction->status === 'successful';
+        // If resolvePendingMilestone returns null (and app isn't rejected), the current milestone is already paid
+        $isPaid = ($application->status !== 'rejected') && ($due === null);
 
         return response()->json([
             'paid' => $isPaid,
@@ -537,36 +609,52 @@ class ScholarshipController extends Controller
     }
 
     /**
-     * Helper to mark transaction & milestone successful
+     * Helper to mark transaction & milestone successful (idempotent)
      */
     protected function markMilestoneSuccessful(ScholarshipApplication $application, Transaction $transaction, array $rawData): void
     {
-        $transaction->update([
-            'status' => 'successful',
-            'metadata' => array_merge($transaction->metadata ?? [], ['verification_data' => $rawData]),
-        ]);
+        if ($transaction->status !== 'successful') {
+            $transaction->update([
+                'status' => 'successful',
+                'metadata' => array_merge($transaction->metadata ?? [], ['verification_data' => $rawData]),
+            ]);
+        }
 
         $milestone = $transaction->metadata['milestone'] ?? 'initial_fee';
-        $milestoneTitle = 'Initial Application Payment';
+        $milestoneTitle = null;
+        $alreadyPaid = false;
 
         if ($milestone === 'commitment_deposit' || $application->stage === 4) {
-            $application->commitment_deposit_status = 'paid';
-            $application->commitment_deposit_paid_at = now();
-            $application->stage = 5; // University Selection
-            $application->status = 'university_selection';
-            $milestoneTitle = 'Commitment Deposit ($250)';
+            $alreadyPaid = $application->commitment_deposit_status === 'paid';
+            if (!$alreadyPaid) {
+                $application->commitment_deposit_status = 'paid';
+                $application->commitment_deposit_paid_at = now();
+                $application->stage = 5; // University Selection
+                $application->status = 'university_selection';
+                $milestoneTitle = 'Commitment Deposit ($250)';
+            }
         } elseif ($milestone === 'final_fee' || $application->stage === 10) {
-            $application->final_fee_status = 'paid';
-            $application->final_fee_paid_at = now();
-            $application->stage = 11; // Admission Result and Collection
-            $application->status = 'admission_result';
-            $milestoneTitle = 'Final Payment ($850)';
+            $alreadyPaid = $application->final_fee_status === 'paid';
+            if (!$alreadyPaid) {
+                $application->final_fee_status = 'paid';
+                $application->final_fee_paid_at = now();
+                $application->stage = 11; // Admission Result and Collection
+                $application->status = 'admission_result';
+                $milestoneTitle = 'Final Payment ($850)';
+            }
         } else {
-            $application->initial_fee_status = 'paid';
-            $application->initial_fee_paid_at = now();
-            $application->stage = 3; // Document Screening
-            $application->status = 'document_screening';
-            $milestoneTitle = 'Initial Application Payment (₦100,000)';
+            $alreadyPaid = $application->initial_fee_status === 'paid';
+            if (!$alreadyPaid) {
+                $application->initial_fee_status = 'paid';
+                $application->initial_fee_paid_at = now();
+                $application->stage = 3; // Document Screening
+                $application->status = 'document_screening';
+                $milestoneTitle = 'Initial Application Payment (₦100,000)';
+            }
+        }
+
+        if ($alreadyPaid || !$milestoneTitle) {
+            return;
         }
 
         $application->save();

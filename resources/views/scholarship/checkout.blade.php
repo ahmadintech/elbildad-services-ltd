@@ -56,7 +56,7 @@
                         </div>
                         <div class="flex justify-between items-center">
                             <span class="text-slate-500">Payment Reference:</span>
-                            <span class="font-mono text-xs text-slate-600 dark:text-slate-400">{{ $transaction->reference }}</span>
+                            <span id="payment-ref-display" class="font-mono text-xs text-slate-600 dark:text-slate-400">{{ $transaction->reference }}</span>
                         </div>
 
                         <div class="border-t border-slate-200 dark:border-gray-700 pt-4 mt-2 flex justify-between items-center">
@@ -102,24 +102,32 @@
                     </div>
                 @endif
 
-                <!-- Card Payment Section (Card Payment Only) -->
+                <!-- Payment Section (Card & Bank Transfer via Zainpay InlineJS) -->
                 <div class="space-y-6">
                     <div class="bg-gradient-to-br from-blue-50 to-indigo-50 dark:from-gray-800/60 dark:to-gray-800/30 border border-blue-100 dark:border-gray-700 rounded-2xl p-6 sm:p-8 text-center">
                         <div class="w-16 h-16 rounded-2xl bg-blue-600 text-white flex items-center justify-center mx-auto mb-4 shadow-lg shadow-blue-500/20">
                             <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h18M7 15h1m4 0h1m-7 4h12a3 3 0 003-3V8a3 3 0 00-3-3H6a3 3 0 00-3 3v8a3 3 0 003 3z"/></svg>
                         </div>
-                        <h3 class="text-xl font-bold text-slate-800 dark:text-white mb-2">Pay Securely with Card</h3>
+                        <h3 class="text-xl font-bold text-slate-800 dark:text-white mb-2">Pay Securely Online</h3>
                         <p class="text-slate-600 dark:text-slate-400 text-sm max-w-md mx-auto mb-6">
-                            Instant online debit or credit card checkout. Supported cards include <strong>Mastercard, Visa, and Verve</strong> issued by any bank.
+                            Complete payment securely via <strong>Card (Mastercard, Visa, Verve)</strong> or <strong>Instant Bank Transfer</strong> inside our checkout modal.
                         </p>
 
-                        <button type="button" id="payWithCardBtn" onclick="triggerZainpayCardPayment()" class="w-full sm:w-auto inline-flex items-center justify-center px-10 py-4 rounded-xl font-extrabold text-base text-white bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 shadow-xl shadow-blue-500/30 transition transform hover:-translate-y-0.5">
-                            <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
-                            Pay &#8358;{{ number_format($transaction->amount, 2) }} with Card
-                        </button>
+                        <div class="flex flex-col sm:flex-row items-center justify-center gap-3">
+                            <button type="button" id="payWithCardBtn" onclick="triggerZainpayCardPayment()" class="w-full sm:w-auto inline-flex items-center justify-center px-10 py-4 rounded-xl font-extrabold text-base text-white bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 shadow-xl shadow-blue-500/30 transition transform hover:-translate-y-0.5 disabled:opacity-60 disabled:cursor-not-allowed">
+                                <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
+                                <span id="payBtnText">Pay &#8358;{{ number_format($transaction->amount, 2) }} Now</span>
+                            </button>
+
+                            <button type="button" onclick="verifyCurrentPayment()" class="w-full sm:w-auto inline-flex items-center justify-center px-6 py-4 rounded-xl font-bold text-sm text-blue-700 dark:text-blue-300 bg-white dark:bg-gray-900 border border-blue-200 dark:border-blue-800 hover:bg-blue-50 dark:hover:bg-gray-800 transition">
+                                Already Paid? Verify Payment
+                            </button>
+                        </div>
 
                         <div class="mt-6 flex items-center justify-center gap-4 text-xs text-slate-400">
                             <span>✔ 256-Bit SSL Encrypted</span>
+                            <span>•</span>
+                            <span>✔ Card &amp; Bank Transfer</span>
                             <span>•</span>
                             <span>✔ Powered by Zainpay</span>
                         </div>
@@ -182,33 +190,153 @@
     </div>
 </div>
 
-<script>
-    // Trigger Zainpay InlineJS Card / Transfer Modal
-    function triggerZainpayCardPayment() {
-        const publicKey = @json($inlineKey);
-        const zainboxCode = @json($zainboxCode);
-        const mode = @json($zainpayMode ?? 'live');
-        const verifyUrl = @json(route('scholarship.verify-card', $application->tracking_token));
-        const defaultTxnRef = @json($transaction->reference);
+<!-- Payment Cancelled / Notice Modal -->
+<div id="paymentNoticeModal" class="hidden fixed inset-0 z-[99999] items-center justify-center p-4 bg-black/60 backdrop-blur-sm" onclick="if (event.target === this) closePaymentNoticeModal()">
+    <div class="relative w-full max-w-md bg-white dark:bg-darklight rounded-3xl shadow-2xl border border-slate-200 dark:border-gray-700 overflow-hidden p-6 sm:p-8 text-center">
+        <button type="button" onclick="closePaymentNoticeModal()" class="absolute right-4 top-4 w-9 h-9 rounded-full bg-slate-100 dark:bg-gray-800 text-slate-500 hover:bg-slate-200 flex items-center justify-center font-bold transition" aria-label="Close modal">
+            ✕
+        </button>
 
-        if (!publicKey || !zainboxCode) {
-            alert("Payment gateway is not configured yet (missing Zainpay public key or Zainbox code). Please contact support.");
+        <div id="noticeModalIcon" class="mx-auto mb-4 w-16 h-16 rounded-full bg-amber-100 text-amber-600 dark:bg-amber-900/40 dark:text-amber-400 flex items-center justify-center">
+            <svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+        </div>
+
+        <h3 id="noticeModalTitle" class="text-xl font-extrabold text-slate-900 dark:text-white mb-2">Payment Cancelled</h3>
+        <p id="noticeModalMessage" class="text-sm text-slate-600 dark:text-slate-300 leading-relaxed mb-6">
+            You closed the payment window before completing your payment. No charges were made.
+        </p>
+
+        <div class="flex flex-col gap-2.5">
+            <button type="button" onclick="closePaymentNoticeModal(); triggerZainpayCardPayment();" class="w-full py-3 px-5 rounded-xl font-bold text-sm text-white bg-blue-600 hover:bg-blue-700 transition">
+                Try Payment Again
+            </button>
+            <button type="button" onclick="verifyCurrentPayment()" class="w-full py-2.5 px-5 rounded-xl font-bold text-xs sm:text-sm text-blue-700 dark:text-blue-300 bg-blue-50 dark:bg-blue-950/40 hover:bg-blue-100 transition">
+                Already Completed Payment? Verify Now
+            </button>
+            <a
+                href="https://wa.me/2348032775756?text={{ urlencode("Hello Elbildad Services, I need help completing payment for my China Scholarship Application ({$application->application_no}).") }}"
+                target="_blank"
+                rel="noopener"
+                class="w-full py-2.5 px-5 rounded-xl font-bold text-xs sm:text-sm text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/40 hover:bg-emerald-100 transition"
+            >
+                Chat with Support on WhatsApp
+            </a>
+            <button type="button" onclick="closePaymentNoticeModal()" class="w-full py-2 text-xs font-semibold text-slate-500 hover:text-slate-700 dark:text-slate-400">
+                Close
+            </button>
+        </div>
+    </div>
+</div>
+
+<script>
+    let currentTxnRef = @json($transaction->reference);
+    const verifyUrl = @json(route('scholarship.verify-card', $application->tracking_token));
+    const paymentSessionUrl = @json(route('scholarship.payment-session', $application->tracking_token));
+    const defaultPayBtnLabel = "Pay \u20A6{{ number_format($transaction->amount, 2) }} Now";
+
+    function showPaymentNoticeModal(type, title, message) {
+        const modal = document.getElementById('paymentNoticeModal');
+        const iconEl = document.getElementById('noticeModalIcon');
+        const titleEl = document.getElementById('noticeModalTitle');
+        const msgEl = document.getElementById('noticeModalMessage');
+
+        if (titleEl) titleEl.textContent = title;
+        if (msgEl) msgEl.textContent = message;
+
+        if (iconEl) {
+            if (type === 'error') {
+                iconEl.className = 'mx-auto mb-4 w-16 h-16 rounded-full bg-red-100 text-red-600 dark:bg-red-900/40 dark:text-red-400 flex items-center justify-center';
+                iconEl.innerHTML = '<svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>';
+            } else {
+                iconEl.className = 'mx-auto mb-4 w-16 h-16 rounded-full bg-amber-100 text-amber-600 dark:bg-amber-900/40 dark:text-amber-400 flex items-center justify-center';
+                iconEl.innerHTML = '<svg class="w-8 h-8" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>';
+            }
+        }
+
+        if (modal) {
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+    }
+
+    function closePaymentNoticeModal() {
+        const modal = document.getElementById('paymentNoticeModal');
+        if (modal) {
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+    }
+
+    document.addEventListener('keydown', function(e) {
+        if (e.key === 'Escape') closePaymentNoticeModal();
+    });
+
+    function verifyCurrentPayment() {
+        window.location.href = verifyUrl + "?reference=" + encodeURIComponent(currentTxnRef);
+    }
+
+    // Trigger Zainpay InlineJS Card / Bank Transfer Modal with a fresh unique txnRef every attempt
+    async function triggerZainpayCardPayment() {
+        const publicKey = @json($inlineKey);
+        const defaultZainboxCode = @json($zainboxCode);
+        const mode = @json($zainpayMode ?? 'live');
+        const payBtn = document.getElementById('payWithCardBtn');
+        const payBtnText = document.getElementById('payBtnText');
+
+        if (!publicKey || !defaultZainboxCode) {
+            showPaymentNoticeModal('error', 'Gateway Configuration Error', 'Payment gateway is not configured yet (missing Zainpay public key or Zainbox code). Please contact support.');
             return;
         }
 
         if (typeof zainpayInitPayment !== 'function') {
             console.error("Zainpay InlineJS SDK (zainpayInitPayment) not loaded yet.");
-            alert("Payment gateway is still loading or blocked by your browser. Please refresh the page and try again.");
+            showPaymentNoticeModal('error', 'Payment Gateway Unavailable', 'The payment script did not finish loading or was blocked by your browser. Please refresh the page and try again.');
             return;
         }
 
+        if (payBtn) payBtn.disabled = true;
+        if (payBtnText) payBtnText.textContent = 'Preparing secure session...';
+
+        let sessionData = null;
+        try {
+            const res = await fetch(paymentSessionUrl, {
+                method: 'POST',
+                headers: {
+                    'Accept': 'application/json',
+                    'Content-Type': 'application/json',
+                    'X-CSRF-TOKEN': @json(csrf_token()),
+                    'X-Requested-With': 'XMLHttpRequest'
+                },
+                body: JSON.stringify({})
+            });
+            sessionData = await res.json();
+            if (!res.ok || !sessionData.success) {
+                throw new Error(sessionData.message || 'Could not initialize a fresh payment session.');
+            }
+        } catch (err) {
+            console.error("Failed to create payment session:", err);
+            if (payBtn) payBtn.disabled = false;
+            if (payBtnText) payBtnText.textContent = defaultPayBtnLabel;
+            showPaymentNoticeModal('error', 'Session Error', err.message || 'Could not start a new payment session. Please refresh the page and try again.');
+            return;
+        }
+
+        currentTxnRef = sessionData.txnRef;
+        const refDisplay = document.getElementById('payment-ref-display');
+        if (refDisplay) refDisplay.textContent = currentTxnRef;
+
+        if (payBtn) payBtn.disabled = false;
+        if (payBtnText) payBtnText.textContent = defaultPayBtnLabel;
+
         const paymentConfig = {
-            amount: "{{ number_format($transaction->amount, 2, '.', '') }}",
-            txnRef: defaultTxnRef,
+            amount: sessionData.amount,
+            txnRef: currentTxnRef,
             mobileNumber: @json($application->phone),
-            zainboxCode: zainboxCode,
+            zainboxCode: sessionData.zainboxCode || defaultZainboxCode,
             emailAddress: @json($application->email),
-            callBackUrl: verifyUrl,
+            callBackUrl: sessionData.callBackUrl || verifyUrl,
+            allowRecurringPayment: false,
+            paymentChannels: ["card", "bank_transfer"],
             currencyCode: "NGN",
             logoUrl: @json(url('/images/logo/elbildad-logo.png'))
         };
@@ -220,10 +348,14 @@
             const status = String(response?.status || response?.data?.status || '').toLowerCase();
             if (status === 'success' || status === 'successful' || status === 'completed' || response?.code === '00') {
                 handled = true;
-                const ref = response.txnRef || response.txRef || response.reference || defaultTxnRef;
+                const ref = response.txnRef || response.txRef || response.reference || currentTxnRef;
                 window.location.href = verifyUrl + "?reference=" + encodeURIComponent(ref);
-            } else if (status === 'failed' || status === 'cancelled' || status === 'canceled') {
-                console.warn("Zainpay payment not completed:", response);
+            } else if (status === 'cancelled' || status === 'canceled') {
+                handled = true;
+                showPaymentNoticeModal('cancelled', 'Payment Cancelled', 'You cancelled the payment before completion. No charges were made.');
+            } else if (status === 'failed') {
+                handled = true;
+                showPaymentNoticeModal('error', 'Payment Failed', response?.description || response?.message || 'Your payment could not be completed. Please try again or use another method.');
             }
         }
 
@@ -231,15 +363,22 @@
             const promise = zainpayInitPayment(paymentConfig, handleZainpayCallback, publicKey, mode);
             if (promise && typeof promise.then === 'function') {
                 promise.then(handleZainpayCallback).catch(function(err) {
-                    console.warn("Zainpay payment modal closed or failed:", err);
-                    if (err && err.description) {
-                        alert(err.description);
+                    console.warn("Zainpay payment modal closed or rejected:", err);
+                    if (handled) return;
+                    const desc = String(err?.description || err?.message || '');
+                    if (desc.includes('A new payment was started')) return;
+                    handled = true;
+                    const errStatus = String(err?.status || '').toLowerCase();
+                    if (errStatus === 'cancelled' || errStatus === 'canceled' || desc.toLowerCase().includes('closed')) {
+                        showPaymentNoticeModal('cancelled', 'Payment Cancelled', 'You closed the payment window before completing your payment. No charges were made.');
+                    } else {
+                        showPaymentNoticeModal('error', 'Payment Interrupted', desc || 'The payment could not be completed. Please try again.');
                     }
                 });
             }
         } catch (e) {
             console.error("Error opening Zainpay popup:", e);
-            alert("Could not open payment window: " + e.message);
+            showPaymentNoticeModal('error', 'Payment Error', 'Could not open payment window: ' + e.message);
         }
     }
 
