@@ -336,6 +336,7 @@ class ScholarshipController extends Controller
         $metadata = $transaction->metadata ?? [];
         $zainboxCode = config('services.zainpay.scholarship_zainbox_code') ?: config('services.zainpay.zainbox_code');
         $inlineKey = config('services.zainpay.inline_key');
+        $zainpayMode = config('services.zainpay.mode', 'live');
 
         return view('scholarship.checkout', compact(
             'application',
@@ -347,7 +348,8 @@ class ScholarshipController extends Controller
             'milestoneTitle',
             'milestoneDesc',
             'zainboxCode',
-            'inlineKey'
+            'inlineKey',
+            'zainpayMode'
         ));
     }
 

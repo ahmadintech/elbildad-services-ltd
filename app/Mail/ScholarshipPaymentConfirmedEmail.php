@@ -31,7 +31,7 @@ class ScholarshipPaymentConfirmedEmail extends Mailable
     public function content(): Content
     {
         return new Content(
-            view: 'emails.scholarship.payment_confirmed',
+            markdown: 'emails.scholarship.payment_confirmed',
         );
     }
 

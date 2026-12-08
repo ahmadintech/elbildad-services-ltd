@@ -39,7 +39,7 @@ class ScholarshipStageUpdatedEmail extends Mailable
     public function content(): Content
     {
         return new Content(
-            view: 'emails.scholarship.stage_updated',
+            markdown: 'emails.scholarship.stage_updated',
         );
     }
 

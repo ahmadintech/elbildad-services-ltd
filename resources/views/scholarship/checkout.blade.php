@@ -183,35 +183,59 @@
 </div>
 
 <script>
-    // Trigger Zainpay Card Modal Popup
+    // Trigger Zainpay InlineJS Card / Transfer Modal
     function triggerZainpayCardPayment() {
+        const publicKey = @json($inlineKey);
+        const zainboxCode = @json($zainboxCode);
+        const mode = @json($zainpayMode ?? 'live');
+        const verifyUrl = @json(route('scholarship.verify-card', $application->tracking_token));
+        const defaultTxnRef = @json($transaction->reference);
+
+        if (!publicKey || !zainboxCode) {
+            alert("Payment gateway is not configured yet (missing Zainpay public key or Zainbox code). Please contact support.");
+            return;
+        }
+
+        if (typeof zainpayInitPayment !== 'function') {
+            console.error("Zainpay InlineJS SDK (zainpayInitPayment) not loaded yet.");
+            alert("Payment gateway is still loading or blocked by your browser. Please refresh the page and try again.");
+            return;
+        }
+
         const paymentConfig = {
-            key: "{{ $inlineKey }}",
-            zainboxCode: "{{ $zainboxCode }}",
             amount: "{{ number_format($transaction->amount, 2, '.', '') }}",
+            txnRef: defaultTxnRef,
+            mobileNumber: @json($application->phone),
+            zainboxCode: zainboxCode,
+            emailAddress: @json($application->email),
+            callBackUrl: verifyUrl,
             currencyCode: "NGN",
-            emailAddress: "{{ $application->email }}",
-            mobileNumber: "{{ $application->phone }}",
-            txnRef: "{{ $transaction->reference }}",
-            callBackUrl: "{{ route('webhooks.zainpay') }}",
-            logoUrl: "{{ url('/images/logo/elbildad-logo.png') }}",
-            onSuccess: function(response) {
-                console.log("Zainpay Card payment successful:", response);
-                const ref = response.txRef || response.txnRef || "{{ $transaction->reference }}";
-                window.location.href = "{{ route('scholarship.verify-card', $application->tracking_token) }}?reference=" + encodeURIComponent(ref);
-            },
-            onClose: function() {
-                console.log("Zainpay payment modal closed.");
-            }
+            logoUrl: @json(url('/images/logo/elbildad-logo.png'))
         };
 
+        let handled = false;
+        function handleZainpayCallback(response) {
+            if (handled) return;
+            console.log("Zainpay payment response:", response);
+            const status = String(response?.status || response?.data?.status || '').toLowerCase();
+            if (status === 'success' || status === 'successful' || status === 'completed' || response?.code === '00') {
+                handled = true;
+                const ref = response.txnRef || response.txRef || response.reference || defaultTxnRef;
+                window.location.href = verifyUrl + "?reference=" + encodeURIComponent(ref);
+            } else if (status === 'failed' || status === 'cancelled' || status === 'canceled') {
+                console.warn("Zainpay payment not completed:", response);
+            }
+        }
+
         try {
-            if (typeof ZainpayCheckout !== 'undefined') {
-                const checkout = new ZainpayCheckout(paymentConfig);
-                checkout.open();
-            } else {
-                console.error("ZainpayCheckout SDK not loaded yet.");
-                alert("Payment gateway loading, please try again in a moment.");
+            const promise = zainpayInitPayment(paymentConfig, handleZainpayCallback, publicKey, mode);
+            if (promise && typeof promise.then === 'function') {
+                promise.then(handleZainpayCallback).catch(function(err) {
+                    console.warn("Zainpay payment modal closed or failed:", err);
+                    if (err && err.description) {
+                        alert(err.description);
+                    }
+                });
             }
         } catch (e) {
             console.error("Error opening Zainpay popup:", e);

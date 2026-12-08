@@ -27,7 +27,7 @@ class ScholarshipApplicationReceivedEmail extends Mailable
     public function content(): Content
     {
         return new Content(
-            view: 'emails.scholarship.received',
+            markdown: 'emails.scholarship.received',
         );
     }
 
