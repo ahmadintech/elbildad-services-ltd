@@ -14,6 +14,104 @@
         background-color: #f1f5f9;
         color: #64748b;
     }
+
+    /* Fix Zainpay InlineJS modal z-index, mobile layout, and close/cancel button */
+    #zainpay-modal.zainpay-modal-wrapper {
+        z-index: 99990 !important;
+        padding: 16px 12px 32px !important;
+        background-color: rgba(15, 23, 42, 0.65) !important;
+        backdrop-filter: blur(2px) !important;
+        overflow-y: auto !important;
+        -webkit-overflow-scrolling: touch !important;
+    }
+    #zainpay-modal .zainpay-modal-content {
+        position: relative !important;
+        width: 100% !important;
+        max-width: 440px !important;
+        margin: 12px auto 14px !important;
+        border-radius: 16px !important;
+        overflow: hidden !important;
+        box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.35) !important;
+    }
+    #zainpay-modal .zainpay-custom-topbar {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        padding: 10px 14px;
+        background: #0f172a;
+        color: #ffffff;
+    }
+    #zainpay-modal .zainpay-custom-topbar-title {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 13px;
+        font-weight: 700;
+        color: #f8fafc;
+        letter-spacing: 0.01em;
+    }
+    #zainpay-modal .zainpay-custom-close-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 5px;
+        padding: 6px 12px;
+        min-height: 34px;
+        border-radius: 9999px;
+        border: 1px solid rgba(255, 255, 255, 0.25);
+        background: rgba(255, 255, 255, 0.12);
+        color: #ffffff;
+        font-size: 13px;
+        font-weight: 700;
+        line-height: 1;
+        cursor: pointer;
+        flex-shrink: 0;
+        transition: background-color 0.15s ease, border-color 0.15s ease;
+    }
+    #zainpay-modal .zainpay-custom-close-btn:hover,
+    #zainpay-modal .zainpay-custom-close-btn:active {
+        background: #dc2626;
+        border-color: #dc2626;
+    }
+    #zainpay-modal .zainpay-modal-header {
+        flex-direction: row !important;
+        align-items: center !important;
+        justify-content: space-between !important;
+        flex-wrap: nowrap !important;
+        padding: 12px 14px !important;
+        gap: 10px !important;
+        border-top-left-radius: 0 !important;
+        border-top-right-radius: 0 !important;
+    }
+    #zainpay-modal .modal-header__user-info {
+        order: 0 !important;
+        width: auto !important;
+        text-align: right !important;
+        white-space: normal !important;
+        word-break: break-word !important;
+        font-size: 13px !important;
+    }
+    #zainpay-modal .zainpay-close {
+        position: static !important;
+        right: auto !important;
+        top: auto !important;
+        width: 30px !important;
+        height: 30px !important;
+        float: none !important;
+        margin: 0 0 4px auto !important;
+        cursor: pointer !important;
+        object-fit: contain !important;
+    }
+    #zainpay-modal.zainpay-has-close-bar .zainpay-close {
+        display: none !important;
+    }
+    #zainpay-modal > p {
+        color: #e2e8f0 !important;
+    }
+    #zainpay-modal > p a {
+        color: #93c5fd !important;
+    }
 </style>
 @endsection
 
@@ -225,6 +323,104 @@
     const verifyUrl = @json(route('scholarship.verify-card', $application->tracking_token));
     const paymentSessionUrl = @json(route('scholarship.payment-session', $application->tracking_token));
     const defaultPayBtnLabel = "Pay \u20A6{{ number_format($transaction->amount, 2) }} Now";
+    let activeCancelFallback = null;
+
+    function restoreBodyScroll() {
+        document.body.style.overflow = '';
+    }
+
+    function safeCloseZainpayModal(fallbackCancelled) {
+        const modalEl = document.getElementById('zainpay-modal');
+        const hostEl = (modalEl && modalEl.parentElement && modalEl.parentElement !== document.body)
+            ? modalEl.parentElement
+            : null;
+
+        try {
+            if (typeof window.closeZainpayModal === 'function') {
+                window.closeZainpayModal();
+            }
+        } catch (e) {
+            console.warn('Zainpay closeZainpayModal error:', e);
+        }
+
+        const leftoverModal = document.getElementById('zainpay-modal');
+        if (leftoverModal && leftoverModal.parentNode) {
+            leftoverModal.parentNode.removeChild(leftoverModal);
+        }
+
+        document.querySelectorAll('style[data-zainpay-modal]').forEach(function (styleEl) {
+            if (styleEl.parentNode) styleEl.parentNode.removeChild(styleEl);
+        });
+
+        if (hostEl && hostEl.dataset.zainpayHost === 'true' && hostEl.parentNode) {
+            hostEl.parentNode.removeChild(hostEl);
+        }
+
+        restoreBodyScroll();
+
+        const cb = typeof fallbackCancelled === 'function' ? fallbackCancelled : activeCancelFallback;
+        setTimeout(function () {
+            if (typeof cb === 'function') cb();
+        }, 60);
+    }
+
+    function enhanceZainpayModal(fallbackCancelled) {
+        const modalEl = document.getElementById('zainpay-modal');
+        const contentEl = modalEl ? modalEl.querySelector('.zainpay-modal-content') : null;
+        if (!modalEl || !contentEl) return;
+
+        if (modalEl.parentElement && modalEl.parentElement !== document.body) {
+            modalEl.parentElement.dataset.zainpayHost = 'true';
+        }
+
+        activeCancelFallback = fallbackCancelled;
+        document.body.style.overflow = 'hidden';
+
+        if (!contentEl.querySelector('.zainpay-custom-topbar')) {
+            const topBar = document.createElement('div');
+            topBar.className = 'zainpay-custom-topbar';
+            topBar.innerHTML =
+                '<span class="zainpay-custom-topbar-title">' +
+                    '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>' +
+                    'Zainpay Secure Checkout' +
+                '</span>' +
+                '<button type="button" class="zainpay-custom-close-btn" aria-label="Cancel and close payment modal">Cancel <span aria-hidden="true">&times;</span></button>';
+
+            const closeBtn = topBar.querySelector('.zainpay-custom-close-btn');
+            if (closeBtn) {
+                closeBtn.addEventListener('click', function (e) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    safeCloseZainpayModal(fallbackCancelled);
+                });
+            }
+
+            contentEl.insertBefore(topBar, contentEl.firstChild);
+        }
+
+        modalEl.classList.add('zainpay-has-close-bar');
+
+        if (!modalEl.dataset.backdropBound) {
+            modalEl.dataset.backdropBound = 'true';
+            modalEl.addEventListener('click', function (e) {
+                if (e.target === modalEl) {
+                    safeCloseZainpayModal(fallbackCancelled);
+                }
+            });
+        }
+
+        modalEl.querySelectorAll('.zainpay-close').forEach(function (nativeClose) {
+            if (!nativeClose.dataset.safeBound) {
+                nativeClose.dataset.safeBound = 'true';
+                nativeClose.removeAttribute('onclick');
+                nativeClose.addEventListener('click', function (e) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    safeCloseZainpayModal(fallbackCancelled);
+                });
+            }
+        });
+    }
 
     function showPaymentNoticeModal(type, title, message) {
         const modal = document.getElementById('paymentNoticeModal');
@@ -260,7 +456,13 @@
     }
 
     document.addEventListener('keydown', function(e) {
-        if (e.key === 'Escape') closePaymentNoticeModal();
+        if (e.key === 'Escape') {
+            if (document.getElementById('zainpay-modal')) {
+                safeCloseZainpayModal(activeCancelFallback);
+            } else {
+                closePaymentNoticeModal();
+            }
+        }
     });
 
     function verifyCurrentPayment() {
@@ -334,25 +536,43 @@
         };
 
         let handled = false;
+        const onFallbackCancelled = function() {
+            if (handled) return;
+            handled = true;
+            restoreBodyScroll();
+            activeCancelFallback = null;
+            showPaymentNoticeModal('cancelled', 'Payment Cancelled', 'You closed the payment window before completing your payment. No charges were made.');
+        };
+
         function handleZainpayCallback(response) {
             if (handled) return;
             console.log("Zainpay payment response:", response);
             const status = String(response?.status || response?.data?.status || '').toLowerCase();
             if (status === 'success' || status === 'successful' || status === 'completed' || response?.code === '00') {
                 handled = true;
+                restoreBodyScroll();
+                activeCancelFallback = null;
                 const ref = response.txnRef || response.txRef || response.reference || currentTxnRef;
                 window.location.href = verifyUrl + "?reference=" + encodeURIComponent(ref);
             } else if (status === 'cancelled' || status === 'canceled') {
                 handled = true;
+                restoreBodyScroll();
+                activeCancelFallback = null;
                 showPaymentNoticeModal('cancelled', 'Payment Cancelled', 'You cancelled the payment before completion. No charges were made.');
             } else if (status === 'failed') {
                 handled = true;
+                restoreBodyScroll();
+                activeCancelFallback = null;
                 showPaymentNoticeModal('error', 'Payment Failed', response?.description || response?.message || 'Your payment could not be completed. Please try again or use another method.');
             }
         }
 
         try {
             const promise = zainpayInitPayment(paymentConfig, handleZainpayCallback, publicKey, mode);
+            enhanceZainpayModal(onFallbackCancelled);
+            requestAnimationFrame(function () {
+                enhanceZainpayModal(onFallbackCancelled);
+            });
             if (promise && typeof promise.then === 'function') {
                 promise.then(handleZainpayCallback).catch(function(err) {
                     console.warn("Zainpay payment modal closed or rejected:", err);
@@ -360,6 +580,8 @@
                     const desc = String(err?.description || err?.message || '');
                     if (desc.includes('A new payment was started')) return;
                     handled = true;
+                    restoreBodyScroll();
+                    activeCancelFallback = null;
                     const errStatus = String(err?.status || '').toLowerCase();
                     if (errStatus === 'cancelled' || errStatus === 'canceled' || desc.toLowerCase().includes('closed')) {
                         showPaymentNoticeModal('cancelled', 'Payment Cancelled', 'You closed the payment window before completing your payment. No charges were made.');
@@ -370,6 +592,8 @@
             }
         } catch (e) {
             console.error("Error opening Zainpay popup:", e);
+            restoreBodyScroll();
+            activeCancelFallback = null;
             showPaymentNoticeModal('error', 'Payment Error', 'Could not open payment window: ' + e.message);
         }
     }
