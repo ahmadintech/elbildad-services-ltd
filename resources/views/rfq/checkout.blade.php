@@ -3,22 +3,22 @@
 @section('title', 'RFQ Commitment Fee Checkout')
 
 @section('content')
-<div class="py-12 bg-gray-50 min-h-screen pt-32 pb-24">
-    <div class="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
+<div class="py-8 sm:py-12 bg-gray-50 min-h-screen pt-24 sm:pt-32 pb-16 sm:pb-24">
+    <div class="max-w-3xl mx-auto px-2 sm:px-6 lg:px-8">
         <div class="bg-white rounded-2xl shadow-xl overflow-hidden border border-gray-100">
             <!-- Header -->
-            <div class="bg-gradient-to-r from-blue-600 to-indigo-700 px-8 py-10 text-center text-white relative overflow-hidden">
+            <div class="bg-gradient-to-r from-blue-600 to-indigo-700 px-4 py-7 sm:px-8 sm:py-10 text-center text-white relative overflow-hidden">
                 <div class="absolute top-0 right-0 -mt-10 -mr-10 opacity-10">
                     <svg width="150" height="150" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><path d="M12 8v4l3 3"></path></svg>
                 </div>
                 
-                <h1 class="text-3xl font-extrabold tracking-tight mb-2">Complete Your RFQ Request</h1>
+                <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight mb-2">Complete Your RFQ Request</h1>
                 <p class="text-blue-100 max-w-xl mx-auto text-sm sm:text-base">Please pay the commitment fee to finalize your request for "{{ $rfq->product_name }}"</p>
             </div>
 
-            <div class="p-8 sm:p-12">
+            <div class="p-4 sm:p-10">
                 <!-- Order Details -->
-                <div class="mb-10 bg-gray-50 rounded-xl p-6 border border-gray-100 shadow-sm">
+                <div class="mb-6 sm:mb-10 bg-gray-50 rounded-xl p-4 sm:p-6 border border-gray-100 shadow-sm">
                     <h3 class="text-lg font-bold text-gray-800 border-b border-gray-200 pb-3 mb-4">Transaction Summary</h3>
                     
                     <div class="space-y-4">
@@ -97,7 +97,7 @@
                     @endphp
 
                     @if($accountNo)
-                        <div class="bg-gradient-to-br from-indigo-50 to-blue-50 border border-indigo-100 rounded-2xl p-6 md:p-8 mb-6 shadow-sm relative overflow-hidden">
+                        <div class="bg-gradient-to-br from-indigo-50 to-blue-50 border border-indigo-100 rounded-2xl p-4 sm:p-6 md:p-8 mb-6 shadow-sm relative overflow-hidden">
                             <!-- Background accent -->
                             <div class="absolute top-0 right-0 -mt-4 -mr-4 w-24 h-24 bg-blue-100 rounded-full opacity-50 blur-xl"></div>
                             
@@ -146,8 +146,8 @@
                         <div class="flex flex-col space-y-3 mt-4">
                             <form action="{{ route('rfq.verify-dva', $rfq->tracking_token) }}" method="POST" class="w-full">
                                 @csrf
-                                <button type="submit" class="w-full flex justify-center items-center py-4 px-6 rounded-xl shadow-md text-base font-bold text-white bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 transition-all transform hover:-translate-y-0.5">
-                                    <svg class="w-5 h-5 mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
+                                <button type="submit" class="w-full flex justify-center items-center py-3.5 sm:py-4 px-4 sm:px-6 rounded-xl shadow-md text-sm sm:text-base font-bold whitespace-nowrap text-white bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 focus:ring-2 focus:ring-offset-2 focus:ring-blue-500 transition-all transform hover:-translate-y-0.5">
+                                    <svg class="w-5 h-5 mr-2 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path></svg>
                                     I Have Made The Transfer
                                 </button>
                             </form>
@@ -156,7 +156,7 @@
                             <form action="{{ route('rfq.cancel', $rfq->tracking_token) }}" method="POST" class="w-full" onsubmit="return confirm('Are you sure you want to cancel? Your RFQ will be deleted.')">
                                 @csrf
                                 @method('DELETE')
-                                <button type="submit" class="w-full flex justify-center items-center py-3 px-6 rounded-xl text-sm font-semibold text-slate-600 bg-slate-100 hover:bg-red-50 hover:text-red-600 transition-colors">
+                                <button type="submit" class="w-full flex justify-center items-center py-3 px-4 sm:px-6 rounded-xl text-sm font-semibold whitespace-nowrap text-slate-600 bg-slate-100 hover:bg-red-50 hover:text-red-600 transition-colors">
                                     Cancel &amp; Discard This RFQ
                                 </button>
                             </form>
