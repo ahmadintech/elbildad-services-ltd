@@ -58,21 +58,20 @@
                 <div class="bg-gradient-to-r from-red-600 to-rose-700 text-white rounded-3xl p-6 sm:p-8 shadow-lg relative overflow-hidden">
                     <div class="relative z-10">
                         <span class="text-xs font-bold uppercase tracking-wider text-red-200 block mb-1">Application Decision</span>
-                        <h2 class="text-2xl font-black mb-2">Application Rejected</h2>
+                        <h2 class="text-2xl font-black mb-2 text-white !text-white">Application Rejected</h2>
                         <p class="text-red-100 text-sm max-w-xl leading-relaxed">{{ $application->stage_info['description'] ?? 'Your scholarship application was not approved at this time.' }}</p>
                     </div>
                 </div>
                 @else
                 <div class="bg-gradient-to-r from-blue-600 to-indigo-700 text-white rounded-3xl p-6 sm:p-8 shadow-lg relative overflow-hidden">
                     <div class="relative z-10">
-                        <span class="text-xs font-bold uppercase tracking-wider text-blue-200 block mb-1">Current Milestone</span>
-                        <h2 class="text-2xl font-black mb-2">Stage {{ sprintf('%02d', $application->stage) }}: {{ $application->stage_info['title'] ?? '' }}</h2>
+                        <h2 class="text-2xl font-black mb-2 text-white !text-white">Stage {{ sprintf('%02d', $application->stage) }}: {{ $application->stage_info['title'] ?? '' }}</h2>
                         <p class="text-blue-100 text-sm max-w-xl leading-relaxed mb-6">{{ $application->stage_info['description'] ?? '' }}</p>
 
                         <!-- Action buttons for active stage payments -->
                         @if($application->stage == 2 && $application->initial_fee_status !== 'paid')
                         <a href="{{ route('scholarship.checkout', $application->tracking_token) }}" class="inline-flex items-center px-6 py-3 rounded-xl font-bold text-slate-900 bg-white hover:bg-slate-100 shadow transition">
-                            Pay Initial Fee (₦100,000) with Card &rarr;
+                            Pay Now
                         </a>
                         @elseif($application->stage == 4 && $application->commitment_deposit_status !== 'paid')
                         <a href="{{ route('scholarship.checkout', $application->tracking_token) }}" class="inline-flex items-center px-6 py-3 rounded-xl font-bold text-slate-900 bg-white hover:bg-slate-100 shadow transition">
@@ -232,7 +231,7 @@
                                 <div class="mt-3 pt-3 border-t border-blue-200/60 dark:border-blue-900/50 flex items-center justify-between">
                                     <span class="text-xs font-semibold text-blue-700 dark:text-blue-300">Payment required to advance</span>
                                     <a href="{{ route('scholarship.checkout', $application->tracking_token) }}" class="text-xs font-bold text-white bg-blue-600 hover:bg-blue-700 px-3 py-1.5 rounded-lg transition">
-                                        Pay with Card &rarr;
+                                        Pay Now &rarr;
                                     </a>
                                 </div>
                                 @endif
